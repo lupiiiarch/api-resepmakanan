@@ -45,27 +45,8 @@
             background: radial-gradient(circle at top right, #d1fae5 0%, #ecfdf5 45%, #fafaf9 100%);
             border-bottom: 1px solid #e7e5e4;
             padding: 4rem 0 3.5rem;
-        }
-
-        .search-pill {
-            background: #ffffff;
-            border: 2px solid #e7e5e4;
-            border-radius: 999px;
-            padding: 0.45rem 0.5rem 0.45rem 1.25rem;
-            box-shadow: 0 10px 25px -5px rgba(5, 150, 105, 0.1);
-            transition: border-color 0.2s ease, box-shadow 0.2s ease;
-        }
-
-        .search-pill:focus-within {
-            border-color: var(--rr-primary);
-            box-shadow: 0 10px 30px -5px rgba(5, 150, 105, 0.2);
-        }
-
-        .search-pill input {
-            border: none;
-            outline: none;
-            box-shadow: none !important;
-            background: transparent;
+            position: relative;
+            z-index: 2;
         }
 
         .btn-rr-primary {
@@ -109,6 +90,8 @@
             height: 100%;
             display: flex;
             flex-direction: column;
+            position: relative;
+            /* Penting agar stretched-link tidak bocor keluar kartu */
         }
 
         .recipe-card:hover {
@@ -187,7 +170,7 @@
 
             <div class="d-flex align-items-center gap-2">
                 <button type="button" class="btn btn-rr-outline btn-sm" data-bs-toggle="modal" data-bs-target="#modalKeranjang">
-                    <i class="bi bi-basket2-fill me-1"></i> Cek Bahan Sembako
+                    <i class="bi bi-basket2-fill me-1"></i> Cari Resep dari Belanjaan
                 </button>
             </div>
         </div>
@@ -243,7 +226,7 @@
             <div class="row g-4">
                 <?php foreach ($resep as $item): ?>
                     <div class="col-12 col-md-6 col-lg-4">
-                        <article class="recipe-card">
+                        <article class="recipe-card position-relative">
                             <div class="card-banner">
                                 <div class="card-banner-pattern"></div>
                                 <div class="recipe-icon-box">
