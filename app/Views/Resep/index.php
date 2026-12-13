@@ -269,15 +269,24 @@ function getTemaResep(string $judul): array
                         Koleksi Resep Pilihan
                     <?php endif; ?>
                 </h2>
-                <p class="text-muted small mb-0">Menampilkan <?= count($resep) ?> resep tersedia</p>
+                <p class="text-muted small mb-0" id="infoJumlahResep">Menampilkan <?= count($resep) ?> resep tersedia</p>
+            </div>
+
+            <div class="btn-group" role="group">
+                <button type="button" id="filterSemua" class="btn btn-success btn-sm rounded-start-pill px-3 fw-semibold">
+                    Semua Resep
+                </button>
+                <button type="button" id="filterFavorit" class="btn btn-outline-success btn-sm rounded-end-pill px-3 fw-semibold">
+                    <i class="bi bi-heart-fill text-danger me-1"></i>Favorit Saya (<span id="countFavorit">0</span>)
+                </button>
             </div>
         </div>
 
         <?php if (!empty($resep)): ?>
-            <div class="row g-4">
+            <div class="row g-4" id="gridResep">
                 <?php foreach ($resep as $item): ?>
                     <?php $tema = getTemaResep($item['judul']); ?>
-                    <div class="col-12 col-md-6 col-lg-4">
+                    <div class="col-12 col-md-6 col-lg-4" data-resep-id="<?= esc($item['id_resep']) ?>">
                         <article class="recipe-card position-relative">
                             <div class="card-banner" style="background: <?= $tema['bg'] ?>;">
                                 <div class="card-banner-pattern"></div>
@@ -321,6 +330,13 @@ function getTemaResep(string $judul): array
                         </article>
                     </div>
                 <?php endforeach; ?>
+            </div>
+
+            <div id="emptyFavorit" class="text-center py-5 bg-white rounded-4 border d-none">
+                <i class="bi bi-heartbreak display-4 text-muted mb-3 d-block"></i>
+                <h3 class="h5 fw-bold">Belum Ada Resep Favorit</h3>
+                <p class="text-muted mb-3">Klik ikon hati pada kartu resep untuk menyimpannya ke daftar favoritmu.</p>
+                <button type="button" id="btnKembaliSemua" class="btn btn-rr-primary">Lihat Semua Resep</button>
             </div>
         <?php else: ?>
             <div class="text-center py-5 bg-white rounded-4 border">
@@ -428,7 +444,32 @@ function getTemaResep(string $judul): array
             }
         });
 
-        const likedIds = JSON.parse(localStorage.getItem('racikrasa_liked') || '[]');
+        let likedIds = JSON.parse(localStorage.getItem('racikrasa_liked') || '[]');
+        let modeFavorit = false;
+
+        function updateCounterFavorit() {
+            const counter = document.getElementById('countFavorit');
+            if (counter) counter.textContent = likedIds.length;
+        }
+
+        function terapkanFilter() {
+            const cards = document.querySelectorAll('[data-resep-id]');
+            const emptyFav = document.getElementById('emptyFavorit');
+            let tampil = 0;
+
+            cards.forEach(card => {
+                const id = String(card.dataset.resepId);
+                const cocok = !modeFavorit || likedIds.includes(id);
+                card.classList.toggle('d-none', !cocok);
+                if (cocok) tampil++;
+            });
+
+            if (emptyFav) {
+                emptyFav.classList.toggle('d-none', !(modeFavorit && tampil === 0));
+            }
+        }
+
+        updateCounterFavorit();
 
         document.querySelectorAll('.btn-suka').forEach(btn => {
             const id = String(btn.dataset.id);
@@ -442,30 +483,65 @@ function getTemaResep(string $judul): array
                 e.preventDefault();
                 e.stopPropagation();
 
-                if (likedIds.includes(id)) return;
+                const isLiked = likedIds.includes(id);
+                const action = isLiked ? 'unlike' : 'like';
 
                 btn.disabled = true;
                 try {
+                    const formData = new URLSearchParams();
+                    formData.append('action', action);
+
                     const res = await fetch(`/resep/${id}/suka`, {
                         method: 'POST',
                         headers: {
+                            'Content-Type': 'application/x-www-form-urlencoded',
                             'X-Requested-With': 'XMLHttpRequest'
-                        }
+                        },
+                        body: formData.toString()
                     });
                     const json = await res.json();
 
                     if (json.status === 'success') {
                         btn.querySelector('.jumlah-suka').textContent = json.jumlah_suka;
-                        icon.classList.replace('bi-heart', 'bi-heart-fill');
-                        likedIds.push(id);
+
+                        if (json.liked) {
+                            icon.classList.replace('bi-heart', 'bi-heart-fill');
+                            if (!likedIds.includes(id)) likedIds.push(id);
+                        } else {
+                            icon.classList.replace('bi-heart-fill', 'bi-heart');
+                            likedIds = likedIds.filter(item => item !== id);
+                        }
                         localStorage.setItem('racikrasa_liked', JSON.stringify(likedIds));
+                        updateCounterFavorit();
+                        if (modeFavorit) terapkanFilter();
                     }
                 } catch (err) {
-                    console.error('Gagal menyukai resep:', err);
+                    console.error('Gagal mengubah status suka:', err);
                 } finally {
                     btn.disabled = false;
                 }
             });
+        });
+
+        const btnSemua = document.getElementById('filterSemua');
+        const btnFavTab = document.getElementById('filterFavorit');
+
+        btnSemua?.addEventListener('click', function() {
+            modeFavorit = false;
+            btnSemua.classList.replace('btn-outline-success', 'btn-success');
+            btnFavTab.classList.replace('btn-success', 'btn-outline-success');
+            terapkanFilter();
+        });
+
+        btnFavTab?.addEventListener('click', function() {
+            modeFavorit = true;
+            btnFavTab.classList.replace('btn-outline-success', 'btn-success');
+            btnSemua.classList.replace('btn-success', 'btn-outline-success');
+            terapkanFilter();
+        });
+
+        document.getElementById('btnKembaliSemua')?.addEventListener('click', function() {
+            btnSemua?.click();
         });
     </script>
 </body>

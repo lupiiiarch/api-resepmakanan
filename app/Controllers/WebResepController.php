@@ -180,24 +180,30 @@ class WebResepController extends BaseController
         return $filtered;
     }
 
-    public function suka($id = null)
+    public function suka($id)
     {
-        $model = new ResepModel();
-        $resep = $model->find($id);
+        $resepModel = new \App\Models\ResepModel();
+        $resep = $resepModel->find($id);
 
         if (!$resep) {
-            return $this->response->setStatusCode(404)->setJSON([
-                'status'  => 'error',
-                'message' => 'Resep tidak ditemukan'
-            ]);
+            return $this->response->setStatusCode(404)->setJSON(['status' => 'error']);
         }
 
-        $jumlahBaru = ((int) ($resep['jumlah_suka'] ?? 0)) + 1;
-        $model->update($id, ['jumlah_suka' => $jumlahBaru]);
+        $action = $this->request->getPost('action') ?? 'like';
+        $currentLikes = (int) ($resep['jumlah_suka'] ?? 0);
+
+        if ($action === 'unlike') {
+            $jumlahBaru = max(0, $currentLikes - 1);
+        } else {
+            $jumlahBaru = $currentLikes + 1;
+        }
+
+        $resepModel->update($id, ['jumlah_suka' => $jumlahBaru]);
 
         return $this->response->setJSON([
             'status'      => 'success',
-            'jumlah_suka' => $jumlahBaru
+            'jumlah_suka' => $jumlahBaru,
+            'liked'       => ($action !== 'unlike')
         ]);
     }
 }
