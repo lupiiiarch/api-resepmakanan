@@ -13,6 +13,10 @@ foreach ($listLangkah as $step) {
     }
     $langkahPerTahap[$tahap][] = $step;
 }
+
+$prefixIdDetail = str_pad((string) $resep['id_resep'], 2, '0', STR_PAD_LEFT);
+$matchedDetail = glob(FCPATH . "images/resep/{$prefixIdDetail}-*.{jpg,jpeg,png,webp,JPG,JPEG,PNG,WEBP}", GLOB_BRACE);
+$fotoDetailUrl = !empty($matchedDetail) ? base_url('images/resep/' . basename($matchedDetail[0])) : null;
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -114,26 +118,34 @@ foreach ($listLangkah as $step) {
     </nav>
 
     <main class="container py-5" style="max-width: 1060px;">
-        <!-- Header Judul & Tombol Favorit -->
-        <div class="bg-white border rounded-4 p-4 p-md-5 shadow-sm mb-4">
-            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
-                <div>
-                    <span class="badge rounded-pill px-3 py-2 mb-2" style="background: var(--rr-primary-soft); color: var(--rr-primary);">
-                        Resep #<?= esc($resep['id_resep']) ?>
-                    </span>
-                    <h1 class="brand-font display-6 fw-bold mb-0" style="color: #064e3b;">
-                        <?= esc($resep['judul']) ?>
-                    </h1>
+        <!-- Header Foto, Judul & Tombol Favorit -->
+        <div class="bg-white border rounded-4 overflow-hidden shadow-sm mb-4">
+            <?php if ($fotoDetailUrl): ?>
+                <div style="height: 320px; overflow: hidden; background-color: #f5f5f4;">
+                    <img src="<?= esc($fotoDetailUrl) ?>" alt="<?= esc($resep['judul']) ?>" class="w-100 h-100 object-fit-cover">
                 </div>
+            <?php endif; ?>
 
-                <button type="button"
-                    id="btnFavoritDetail"
-                    data-id="<?= esc($resep['id_resep']) ?>"
-                    class="btn btn-outline-danger rounded-pill px-4 py-2 fw-semibold">
-                    <i class="bi bi-heart me-1"></i>
-                    <span id="labelFavorit">Simpan ke Favorit</span>
-                    (<span id="jumlahSukaDetail"><?= esc($resep['jumlah_suka'] ?? 0) ?></span>)
-                </button>
+            <div class="p-4 p-md-5">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                    <div>
+                        <span class="badge rounded-pill px-3 py-2 mb-2" style="background: var(--rr-primary-soft); color: var(--rr-primary);">
+                            Resep #<?= esc($resep['id_resep']) ?>
+                        </span>
+                        <h1 class="brand-font display-6 fw-bold mb-0" style="color: #064e3b;">
+                            <?= esc($resep['judul']) ?>
+                        </h1>
+                    </div>
+
+                    <button type="button"
+                        id="btnFavoritDetail"
+                        data-id="<?= esc($resep['id_resep']) ?>"
+                        class="btn btn-outline-danger rounded-pill px-4 py-2 fw-semibold">
+                        <i class="bi bi-heart me-1"></i>
+                        <span id="labelFavorit">Simpan ke Favorit</span>
+                        (<span id="jumlahSukaDetail"><?= esc($resep['jumlah_suka'] ?? 0) ?></span>)
+                    </button>
+                </div>
             </div>
         </div>
 
@@ -269,7 +281,6 @@ foreach ($listLangkah as $step) {
                 const chk = row.querySelector('.chk-bahan');
                 const sel = row.querySelector('.select-sembako');
 
-                // Jika bahan belum dicentang (belum punya di rumah) dan punya dropdown sembako
                 if (sel && (!chk || !chk.checked)) {
                     const harga = parseFloat(sel.value) || 0;
                     if (harga > 0) {
@@ -290,7 +301,6 @@ foreach ($listLangkah as $step) {
             }
         }
 
-        // Event saat checkbox bahan dicentang
         document.querySelectorAll('.chk-bahan').forEach(chk => {
             chk.addEventListener('change', function() {
                 this.closest('.bahan-row').classList.toggle('sudah-punya', this.checked);
@@ -298,15 +308,12 @@ foreach ($listLangkah as $step) {
             });
         });
 
-        // Event saat dropdown pilihan produk sembako diubah
         document.querySelectorAll('.select-sembako').forEach(sel => {
             sel.addEventListener('change', hitungEstimasiBelanja);
         });
 
-        // Hitung estimasi awal saat halaman dibuka
         hitungEstimasiBelanja();
 
-        // Tombol Favorit (sinkron dengan like/unlike di database & localStorage)
         const btnFav = document.getElementById('btnFavoritDetail');
         const idResep = String(btnFav.dataset.id);
         let likedIds = JSON.parse(localStorage.getItem('racikrasa_liked') || '[]');

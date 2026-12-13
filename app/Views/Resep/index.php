@@ -139,8 +139,16 @@ function getTemaResep(string $judul): array
             border-color: #a7f3d0;
         }
 
+        .recipe-card img {
+            transition: transform 0.35s ease;
+        }
+
+        .recipe-card:hover img {
+            transform: scale(1.04);
+        }
+
         .card-banner {
-            height: 135px;
+            height: 175px;
             position: relative;
             display: flex;
             flex-direction: column;
@@ -182,7 +190,7 @@ function getTemaResep(string $judul): array
         }
 
         .badge-kategori {
-            background: rgba(0, 0, 0, 0.22);
+            background: rgba(0, 0, 0, 0.35);
             backdrop-filter: blur(4px);
             color: #ffffff;
             font-weight: 600;
@@ -203,7 +211,7 @@ function getTemaResep(string $judul): array
 
 <body>
 
-    <nav class="navbar navbar-expand-lg navbar-rr sticky-top py-3">
+    <nav class="navbar navbar-rr sticky-top py-3">
         <div class="container">
             <a class="navbar-brand d-flex align-items-center gap-2 text-decoration-none" href="/">
                 <svg width="38" height="38" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -220,8 +228,8 @@ function getTemaResep(string $judul): array
             </a>
 
             <div class="d-flex align-items-center gap-2">
-                <button type="button" class="btn btn-rr-outline btn-sm" data-bs-toggle="modal" data-bs-target="#modalKeranjang">
-                    <i class="bi bi-basket2-fill me-1"></i> Cari Resep dari Belanjaan
+                <button type="button" id="btnBukaHargaSembako" class="btn btn-rr-outline btn-sm" data-bs-toggle="modal" data-bs-target="#modalHargaSembako">
+                    <i class="bi bi-tags-fill me-1"></i> Daftar Harga Sembako
                 </button>
             </div>
         </div>
@@ -236,7 +244,7 @@ function getTemaResep(string $judul): array
                 Masak Lebih Mudah, Nikmat Setiap Hari
             </h1>
             <p class="text-muted mx-auto mb-4" style="max-width: 580px;">
-                Jelajahi koleksi resep pilihan lengkap dengan takaran bahan dan panduan langkah demi langkah yang praktis.
+                Jelajahi koleksi resep pilihan lengkap dengan takaran bahan, estimasi belanja, dan panduan langkah demi langkah yang praktis.
             </p>
 
             <form action="/" method="get" class="search-box mx-auto d-flex align-items-center bg-white rounded-pill p-2 shadow-sm" style="max-width: 640px; border: 1px solid #d1fae5;">
@@ -285,31 +293,55 @@ function getTemaResep(string $judul): array
         <?php if (!empty($resep)): ?>
             <div class="row g-4" id="gridResep">
                 <?php foreach ($resep as $item): ?>
-                    <?php $tema = getTemaResep($item['judul']); ?>
+                    <?php
+                    $tema = getTemaResep($item['judul']);
+                    $prefixId = str_pad((string) $item['id_resep'], 2, '0', STR_PAD_LEFT);
+                    $matchedFiles = glob(FCPATH . "images/resep/{$prefixId}-*.{jpg,jpeg,png,webp,JPG,JPEG,PNG,WEBP}", GLOB_BRACE);
+                    $fotoUrl = !empty($matchedFiles) ? base_url('images/resep/' . basename($matchedFiles[0])) : null;
+                    ?>
                     <div class="col-12 col-md-6 col-lg-4" data-resep-id="<?= esc($item['id_resep']) ?>">
                         <article class="recipe-card position-relative">
-                            <div class="card-banner" style="background: <?= $tema['bg'] ?>;">
-                                <div class="card-banner-pattern"></div>
-                                <i class="bi <?= $tema['icon'] ?> card-banner-watermark"></i>
+                            <?php if ($fotoUrl): ?>
+                                <div class="position-relative" style="height: 185px; overflow: hidden; background-color: #f5f5f4;">
+                                    <img src="<?= esc($fotoUrl) ?>" alt="<?= esc($item['judul']) ?>" class="w-100 h-100 object-fit-cover">
+                                    <div class="position-absolute top-0 start-0 end-0 p-3 d-flex justify-content-between align-items-center" style="background: linear-gradient(to bottom, rgba(0,0,0,0.48), transparent);">
+                                        <span class="badge-kategori">
+                                            <i class="bi <?= $tema['icon'] ?> me-1"></i><?= esc($tema['label']) ?>
+                                        </span>
 
-                                <div class="d-flex justify-content-between align-items-center w-100" style="z-index: 2;">
-                                    <span class="badge-kategori">
-                                        <i class="bi <?= $tema['icon'] ?> me-1"></i><?= esc($tema['label']) ?>
-                                    </span>
-
-                                    <button type="button"
-                                        class="badge-likes btn-suka border-0 shadow-sm"
-                                        data-id="<?= esc($item['id_resep']) ?>"
-                                        style="z-index: 3; cursor: pointer;">
-                                        <i class="bi bi-heart text-danger me-1"></i>
-                                        <span class="jumlah-suka"><?= esc($item['jumlah_suka'] ?? 0) ?></span> Suka
-                                    </button>
+                                        <button type="button"
+                                            class="badge-likes btn-suka border-0 shadow-sm"
+                                            data-id="<?= esc($item['id_resep']) ?>"
+                                            style="z-index: 3; cursor: pointer;">
+                                            <i class="bi bi-heart text-danger me-1"></i>
+                                            <span class="jumlah-suka"><?= esc($item['jumlah_suka'] ?? 0) ?></span> Suka
+                                        </button>
+                                    </div>
                                 </div>
+                            <?php else: ?>
+                                <div class="card-banner" style="background: <?= $tema['bg'] ?>;">
+                                    <div class="card-banner-pattern"></div>
+                                    <i class="bi <?= $tema['icon'] ?> card-banner-watermark"></i>
 
-                                <div class="text-white small fw-semibold opacity-75" style="z-index: 1;">
-                                    Resep #<?= esc($item['id_resep']) ?>
+                                    <div class="d-flex justify-content-between align-items-center w-100" style="z-index: 2;">
+                                        <span class="badge-kategori">
+                                            <i class="bi <?= $tema['icon'] ?> me-1"></i><?= esc($tema['label']) ?>
+                                        </span>
+
+                                        <button type="button"
+                                            class="badge-likes btn-suka border-0 shadow-sm"
+                                            data-id="<?= esc($item['id_resep']) ?>"
+                                            style="z-index: 3; cursor: pointer;">
+                                            <i class="bi bi-heart text-danger me-1"></i>
+                                            <span class="jumlah-suka"><?= esc($item['jumlah_suka'] ?? 0) ?></span> Suka
+                                        </button>
+                                    </div>
+
+                                    <div class="text-white small fw-semibold opacity-75" style="z-index: 1;">
+                                        Resep #<?= esc($item['id_resep']) ?>
+                                    </div>
                                 </div>
-                            </div>
+                            <?php endif; ?>
 
                             <div class="p-4 d-flex flex-column flex-grow-1">
                                 <h3 class="h5 fw-bold mb-3" style="line-height: 1.45;">
@@ -348,30 +380,44 @@ function getTemaResep(string $judul): array
         <?php endif; ?>
     </main>
 
-    <div class="modal fade" id="modalKeranjang" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered modal-lg">
+    <!-- Modal Daftar Harga Sembako -->
+    <div class="modal fade" id="modalHargaSembako" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
             <div class="modal-content rounded-4 border-0 shadow">
-                <div class="modal-header border-bottom-0 pb-0">
-                    <h5 class="modal-title fw-bold">
-                        <i class="bi bi-basket2-fill text-success me-2"></i>Rekomendasi Masakan dari Keranjang Sembako
-                    </h5>
+                <div class="modal-header border-bottom">
+                    <div>
+                        <h5 class="modal-title fw-bold mb-0">
+                            <i class="bi bi-tags-fill text-success me-2"></i>Daftar Harga Toko Sembako
+                        </h5>
+                        <small class="text-muted">Katalog harga bahan pangan terkini dari mitra Toko Sembako</small>
+                    </div>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
                 </div>
                 <div class="modal-body">
-                    <p class="text-muted small">
-                        Masukkan daftar belanja sembako kamu (pisahkan dengan baris baru atau koma), sistem akan mencocokkan resep yang paling pas.
-                    </p>
-                    <textarea id="inputSembako" class="form-control rounded-3 mb-3" rows="3" placeholder="Contoh:&#10;1 bungkus garam 250gr&#10;tomat 1kg&#10;telur 12 pcx"></textarea>
-                    <button id="btnCariRekomendasi" type="button" class="btn btn-rr-primary w-100">
-                        <i class="bi bi-magic me-1"></i> Cari Rekomendasi Resep
-                    </button>
+                    <div class="input-group mb-3">
+                        <span class="input-group-text bg-white border-end-0">
+                            <i class="bi bi-search text-muted"></i>
+                        </span>
+                        <input type="text" id="filterProdukSembako" class="form-control border-start-0 shadow-none" placeholder="Filter nama barang sembako (misal: Beras, Telur, Minyak, Bawang)...">
+                    </div>
 
-                    <div id="hasilRekomendasi" class="mt-4 d-none">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <span class="fw-bold small text-uppercase text-muted">Hasil Rekomendasi</span>
-                            <span id="badgeBahanTerdeteksi" class="badge bg-success-subtle text-success"></span>
-                        </div>
-                        <div id="listRekomendasi" class="list-group"></div>
+                    <div id="loadingSembako" class="text-center py-4">
+                        <div class="spinner-border text-success mb-2" role="status"></div>
+                        <p class="text-muted small mb-0">Memuat daftar harga dari Toko Sembako...</p>
+                    </div>
+
+                    <div id="errorSembako" class="alert alert-warning d-none small mb-0"></div>
+
+                    <div id="tabelSembakoWrapper" class="table-responsive d-none">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Nama Produk</th>
+                                    <th class="text-end">Harga</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbodyHargaSembako"></tbody>
+                        </table>
                     </div>
                 </div>
             </div>
@@ -384,64 +430,83 @@ function getTemaResep(string $judul): array
                 <strong class="text-dark">RacikRasa</strong> &copy; <?= date('Y') ?> — Inspirasi Resep Harian &amp; Belanja Cerdas.
             </div>
             <div>
-                Terintegrasi dengan REST API Resep Makanan
+                Terintegrasi dengan REST API Resep Makanan &amp; Toko Sembako
             </div>
         </div>
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        document.getElementById('btnCariRekomendasi').addEventListener('click', async function() {
-            const rawText = document.getElementById('inputSembako').value.trim();
-            if (!rawText) return;
+        let daftarProdukSembako = [];
+        let sembakoLoaded = false;
 
-            const items = rawText.split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
-            const btn = this;
-            const hasilBox = document.getElementById('hasilRekomendasi');
-            const listBox = document.getElementById('listRekomendasi');
-            const badgeBahan = document.getElementById('badgeBahanTerdeteksi');
+        function renderTabelSembako(keyword = '') {
+            const tbody = document.getElementById('tbodyHargaSembako');
+            const kw = keyword.toLowerCase().trim();
 
-            btn.disabled = true;
-            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Mencari resep...';
+            const filtered = daftarProdukSembako.filter(item => {
+                const nama = String(item.name || item.nama_produk || '').toLowerCase();
+                return !kw || nama.includes(kw);
+            });
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="2" class="text-center text-muted py-4 small">Produk sembako tidak ditemukan.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(item => {
+                const nama = item.name || item.nama_produk || '-';
+                const harga = Number(item.price ?? item.harga ?? 0);
+                const satuan = item.unit || item.satuan ? `<small class="text-muted d-block">${item.unit || item.satuan}</small>` : '';
+
+                return `
+                    <tr>
+                        <td>
+                            <span class="fw-semibold text-dark">${nama}</span>
+                            ${satuan}
+                        </td>
+                        <td class="text-end fw-bold text-success text-nowrap">
+                            Rp${harga.toLocaleString('id-ID')}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        document.getElementById('btnBukaHargaSembako')?.addEventListener('click', async function() {
+            if (sembakoLoaded) return;
+
+            const loading = document.getElementById('loadingSembako');
+            const errBox = document.getElementById('errorSembako');
+            const wrapper = document.getElementById('tabelSembakoWrapper');
+
+            loading.classList.remove('d-none');
+            errBox.classList.add('d-none');
+            wrapper.classList.add('d-none');
 
             try {
-                const res = await fetch('/api/resep/rekomendasi-keranjang', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-API-KEY': 'RAHASIA-TOKO-SEMBAKO-2026'
-                    },
-                    body: JSON.stringify({
-                        items
-                    })
-                });
+                const res = await fetch('/sembako/harga');
                 const json = await res.json();
 
-                hasilBox.classList.remove('d-none');
-                badgeBahan.textContent = 'Bahan: ' + (json.bahan_terdeteksi || []).join(', ');
-                listBox.innerHTML = '';
-
-                if (json.data && json.data.length > 0) {
-                    json.data.forEach(r => {
-                        listBox.innerHTML += `
-                            <a href="/resep/${r.id_resep}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
-                                <div>
-                                    <div class="fw-bold">${r.judul}</div>
-                                    <small class="text-muted">${r.jumlah_bahan_cocok} bahan cocok</small>
-                                </div>
-                                <span class="badge bg-success rounded-pill">Lihat &rarr;</span>
-                            </a>
-                        `;
-                    });
+                if (json.status === 'success' && Array.isArray(json.data)) {
+                    daftarProdukSembako = json.data;
+                    sembakoLoaded = true;
+                    renderTabelSembako();
+                    wrapper.classList.remove('d-none');
                 } else {
-                    listBox.innerHTML = '<div class="alert alert-light border text-muted small mb-0">Belum ada resep yang cocok dengan kombinasi bahan tersebut.</div>';
+                    errBox.textContent = json.message || 'Data harga sembako sedang tidak tersedia.';
+                    errBox.classList.remove('d-none');
                 }
             } catch (err) {
-                alert('Gagal menghubungi server rekomendasi.');
+                errBox.textContent = 'Gagal terhubung ke layanan Toko Sembako.';
+                errBox.classList.remove('d-none');
             } finally {
-                btn.disabled = false;
-                btn.innerHTML = '<i class="bi bi-magic me-1"></i> Cari Rekomendasi Resep';
+                loading.classList.add('d-none');
             }
+        });
+
+        document.getElementById('filterProdukSembako')?.addEventListener('input', function() {
+            renderTabelSembako(this.value);
         });
 
         let likedIds = JSON.parse(localStorage.getItem('racikrasa_liked') || '[]');
