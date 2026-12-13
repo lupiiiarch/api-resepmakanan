@@ -9,6 +9,7 @@ $routes->get('/', 'WebResepController::index');
 $routes->get('resep/(:num)', 'WebResepController::detail/$1');
 $routes->get('resep/(:num)', 'WebResepController::detail/$1');
 $routes->post('resep/(:num)/suka', 'WebResepController::suka/$1');
+$routes->get('sembako/harga', 'WebResepController::daftarSembako');
 
 // Rute pengecekan status API (tanpa filter apikey)
 $routes->get('api/status', static function () {

@@ -211,7 +211,6 @@ class WebResepController extends BaseController
         $url = env('SEMBAKO_API_URL', 'https://20.2.80.27/api/products/batch-prices');
         $token = env('SEMBAKO_API_TOKEN', 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpYXQiOjE3OTcxMzA4MjUsImV4cCI6MTgyODY2NjgyNSwiZGF0YSI6eyJ1c2VyX2lkIjoxLCJyb2xlIjoicmVzZXAifX0.g6Tp3-1Mhu-oWm0Q735-hNsMIQrO9NpUBzTb3imUGaw');
 
-        // Daftar bahan pokok umum yang dikirim ke endpoint batch-prices
         $bahanPokok = [
             'beras',
             'telur',
@@ -242,6 +241,7 @@ class WebResepController extends BaseController
                 'verify'      => false,
             ]);
 
+            // Coba kirim payload sesuai standar batch-prices
             $response = $client->post($url, [
                 'headers' => [
                     'Authorization' => 'Bearer ' . $token,
@@ -249,39 +249,43 @@ class WebResepController extends BaseController
                     'Content-Type'  => 'application/json',
                 ],
                 'json' => [
+                    'bahan'       => $bahanPokok,
                     'ingredients' => $bahanPokok,
-                    'items'       => $bahanPokok,
+                    'names'       => $bahanPokok,
                 ],
             ]);
 
-            $body = json_decode($response->getBody(), true);
-            $rawData = $body['data'] ?? $body['results'] ?? $body;
+            $statusCode = $response->getStatusCode();
+            $rawBody = $response->getBody();
+            $body = json_decode($rawBody, true);
 
-            // Ratakan struktur hasil batch-prices & hapus produk yang duplikat
+            // Ekstrak semua item produk (yang punya key 'name' atau 'nama_produk' dan 'price' atau 'harga') secara rekursif
             $produkUnik = [];
-            if (is_array($rawData)) {
-                array_walk_recursive($rawData, function ($val, $key) {});
-                foreach ($rawData as $key => $val) {
-                    if (is_array($val) && (isset($val['name']) || isset($val['nama_produk']))) {
-                        $nama = $val['name'] ?? $val['nama_produk'];
-                        $produkUnik[$nama] = $val;
-                    } elseif (is_array($val)) {
-                        foreach ($val as $sub) {
-                            if (is_array($sub) && (isset($sub['name']) || isset($sub['nama_produk']))) {
-                                $nama = $sub['name'] ?? $sub['nama_produk'];
-                                $produkUnik[$nama] = $sub;
-                            }
-                        }
-                    }
+            $ekstrakProduk = function ($node) use (&$ekstrakProduk, &$produkUnik) {
+                if (!is_array($node)) {
+                    return;
                 }
-            }
+                if ((isset($node['name']) || isset($node['nama_produk'])) && (isset($node['price']) || isset($node['harga']))) {
+                    $nama = $node['name'] ?? $node['nama_produk'];
+                    $produkUnik[$nama] = [
+                        'name'  => $nama,
+                        'price' => $node['price'] ?? $node['harga'],
+                        'unit'  => $node['unit'] ?? $node['satuan'] ?? '',
+                    ];
+                    return;
+                }
+                foreach ($node as $child) {
+                    $ekstrakProduk($child);
+                }
+            };
 
+            $ekstrakProduk($body);
             $items = array_values($produkUnik);
 
             if (empty($items)) {
                 return $this->response->setJSON([
                     'status'  => 'error',
-                    'message' => 'Belum ada produk yang cocok dari server Toko Sembako.',
+                    'message' => "API Sembako merespons (HTTP {$statusCode}), namun tidak ada daftar produk yang terbaca. Cek key JSON di method detail().",
                 ]);
             }
 
@@ -290,9 +294,9 @@ class WebResepController extends BaseController
                 'data'   => $items,
             ]);
         } catch (\Throwable $e) {
-            return $this->response->setStatusCode(500)->setJSON([
+            return $this->response->setJSON([
                 'status'  => 'error',
-                'message' => 'Gagal memuat daftar harga sembako: ' . $e->getMessage(),
+                'message' => 'Error koneksi: ' . $e->getMessage(),
             ]);
         }
     }
