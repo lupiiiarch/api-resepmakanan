@@ -56,22 +56,21 @@ class WebResepController extends BaseController
             ->get()->getResultArray();
 
         // 3. Integrasi API Toko Sembako
-        $hasilApi = ['map' => [], 'debug' => 'Tidak ada daftar bahan pada resep ini.'];
+        $hargaMap = [];
         if (!empty($resep['bahan'])) {
             $namaBahanList = array_values(array_unique(array_column($resep['bahan'], 'nama_bahan')));
-            $hasilApi = $this->ambilHargaSembako($namaBahanList);
+            $hargaMap = $this->ambilHargaSembako($namaBahanList);
         }
 
-        // Pasangkan daftar pilihan produk sembako ke masing-masing bahan
+        // Pasangkan daftar pilihan produk sembako yang sudah difilter ke masing-masing bahan
         foreach ($resep['bahan'] as &$b) {
             $key = strtolower(trim($b['nama_bahan']));
-            $b['produk_sembako'] = $hasilApi['map'][$key] ?? [];
+            $b['produk_sembako'] = $hargaMap[$key] ?? [];
         }
         unset($b);
 
         return view('Resep/detail', [
-            'resep'     => $resep,
-            'api_debug' => $hasilApi['debug'],
+            'resep' => $resep,
         ]);
     }
 
@@ -81,7 +80,7 @@ class WebResepController extends BaseController
         $token = env('SEMBAKO_API_TOKEN', 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpYXQiOjE3OTcxMzA4MjUsImV4cCI6MTgyODY2NjgyNSwiZGF0YSI6eyJ1c2VyX2lkIjoxLCJyb2xlIjoicmVzZXAifX0.g6Tp3-1Mhu-oWm0Q735-hNsMIQrO9NpUBzTb3imUGaw');
 
         if (empty($names) || empty($token)) {
-            return ['map' => [], 'debug' => 'Daftar bahan atau token API kosong.'];
+            return [];
         }
 
         try {
@@ -102,38 +101,74 @@ class WebResepController extends BaseController
                 ],
             ]);
 
-            $status = $response->getStatusCode();
-            $rawBody = $response->getBody();
-
-            if ($status !== 200) {
-                return [
-                    'map'   => [],
-                    'debug' => "HTTP $status dari $url — Respons: " . substr(strip_tags($rawBody), 0, 150)
-                ];
+            if ($response->getStatusCode() !== 200) {
+                return [];
             }
 
-            $body = json_decode($rawBody, true);
+            $body = json_decode($response->getBody(), true);
             $map = [];
 
             if (!empty($body['data']) && is_array($body['data'])) {
                 foreach ($body['data'] as $item) {
                     $key = strtolower(trim($item['ingredient'] ?? ''));
                     if ($key !== '' && !empty($item['found']) && !empty($item['products'])) {
-                        $map[$key] = $item['products'];
+                        $produkBersih = $this->filterProdukPangan($key, $item['products']);
+                        if (!empty($produkBersih)) {
+                            $map[$key] = $produkBersih;
+                        }
                     }
                 }
             }
 
-            $foundCount = $body['total_found'] ?? count($map);
-            return [
-                'map'   => $map,
-                'debug' => "Terhubung (HTTP 200) ke $url — Ditemukan $foundCount dari " . count($names) . " bahan."
-            ];
+            return $map;
         } catch (\Throwable $e) {
-            return [
-                'map'   => [],
-                'debug' => "Koneksi gagal ke $url — Error: " . $e->getMessage()
-            ];
+            return [];
         }
+    }
+
+    private function filterProdukPangan(string $namaBahan, array $products): array
+    {
+        // Daftar kata kunci produk rumah tangga non-makanan
+        $blacklist = [
+            'sabun',
+            'cuci piring',
+            'detergen',
+            'deterjen',
+            'pewangi',
+            'pembersih',
+            'pel',
+            'karbol',
+            'shampo',
+            'sampo',
+            'pasta gigi',
+            'odol',
+            'sikat',
+            'tisu',
+            'tissue',
+            'lilin',
+            'obat nyamuk'
+        ];
+
+        $filtered = array_filter($products, function ($p) use ($blacklist) {
+            $namaProduk = strtolower($p['name'] ?? '');
+            foreach ($blacklist as $kataTerlarang) {
+                if (str_contains($namaProduk, $kataTerlarang)) {
+                    return false;
+                }
+            }
+            return true;
+        });
+
+        $filtered = array_values($filtered);
+        $keyword = strtolower(trim($namaBahan));
+
+        // Urutkan agar produk yang diawali nama bahan (misal "Jeruk Nipis Segar") muncul paling atas
+        usort($filtered, function ($a, $b) use ($keyword) {
+            $aStarts = str_starts_with(strtolower($a['name'] ?? ''), $keyword) ? 0 : 1;
+            $bStarts = str_starts_with(strtolower($b['name'] ?? ''), $keyword) ? 0 : 1;
+            return $aStarts <=> $bStarts;
+        });
+
+        return $filtered;
     }
 }
