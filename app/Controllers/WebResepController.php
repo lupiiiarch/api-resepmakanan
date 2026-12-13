@@ -206,4 +206,94 @@ class WebResepController extends BaseController
             'liked'       => ($action !== 'unlike')
         ]);
     }
+    public function daftarSembako()
+    {
+        $url = env('SEMBAKO_API_URL', 'https://20.2.80.27/api/products/batch-prices');
+        $token = env('SEMBAKO_API_TOKEN', 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpYXQiOjE3OTcxMzA4MjUsImV4cCI6MTgyODY2NjgyNSwiZGF0YSI6eyJ1c2VyX2lkIjoxLCJyb2xlIjoicmVzZXAifX0.g6Tp3-1Mhu-oWm0Q735-hNsMIQrO9NpUBzTb3imUGaw');
+
+        // Daftar bahan pokok umum yang dikirim ke endpoint batch-prices
+        $bahanPokok = [
+            'beras',
+            'telur',
+            'minyak',
+            'gula',
+            'garam',
+            'bawang merah',
+            'bawang putih',
+            'cabai',
+            'tomat',
+            'ayam',
+            'udang',
+            'ikan',
+            'tahu',
+            'tempe',
+            'tepung',
+            'kecap',
+            'saus',
+            'santan',
+            'mie',
+            'mentega'
+        ];
+
+        try {
+            $client = \Config\Services::curlrequest([
+                'timeout'     => 10,
+                'http_errors' => false,
+                'verify'      => false,
+            ]);
+
+            $response = $client->post($url, [
+                'headers' => [
+                    'Authorization' => 'Bearer ' . $token,
+                    'Accept'        => 'application/json',
+                    'Content-Type'  => 'application/json',
+                ],
+                'json' => [
+                    'ingredients' => $bahanPokok,
+                    'items'       => $bahanPokok,
+                ],
+            ]);
+
+            $body = json_decode($response->getBody(), true);
+            $rawData = $body['data'] ?? $body['results'] ?? $body;
+
+            // Ratakan struktur hasil batch-prices & hapus produk yang duplikat
+            $produkUnik = [];
+            if (is_array($rawData)) {
+                array_walk_recursive($rawData, function ($val, $key) {});
+                foreach ($rawData as $key => $val) {
+                    if (is_array($val) && (isset($val['name']) || isset($val['nama_produk']))) {
+                        $nama = $val['name'] ?? $val['nama_produk'];
+                        $produkUnik[$nama] = $val;
+                    } elseif (is_array($val)) {
+                        foreach ($val as $sub) {
+                            if (is_array($sub) && (isset($sub['name']) || isset($sub['nama_produk']))) {
+                                $nama = $sub['name'] ?? $sub['nama_produk'];
+                                $produkUnik[$nama] = $sub;
+                            }
+                        }
+                    }
+                }
+            }
+
+            $items = array_values($produkUnik);
+
+            if (empty($items)) {
+                return $this->response->setJSON([
+                    'status'  => 'error',
+                    'message' => 'Belum ada produk yang cocok dari server Toko Sembako.',
+                ]);
+            }
+
+            return $this->response->setJSON([
+                'status' => 'success',
+                'data'   => $items,
+            ]);
+        } catch (\Throwable $e) {
+            return $this->response->setStatusCode(500)->setJSON([
+                'status'  => 'error',
+                'message' => 'Gagal memuat daftar harga sembako: ' . $e->getMessage(),
+            ]);
+        }
+    }
 }
