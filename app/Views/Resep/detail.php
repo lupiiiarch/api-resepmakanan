@@ -5,7 +5,6 @@
 $listBahan   = $resep['bahan'] ?? [];
 $listLangkah = $resep['langkah'] ?? [];
 
-// Kelompokkan langkah berdasarkan tahap (Persiapan, Pengolahan, Penyajian, dll)
 $langkahPerTahap = [];
 foreach ($listLangkah as $step) {
     $tahap = trim((string) ($step['tahap'] ?? 'Langkah Memasak'));
@@ -52,14 +51,36 @@ foreach ($listLangkah as $step) {
             border-bottom: 1px solid #e7e5e4;
         }
 
-        .bahan-item {
-            transition: all 0.2s ease;
-            cursor: pointer;
+        .bahan-row {
+            transition: opacity 0.2s ease;
         }
 
-        .bahan-item.checked .bahan-teks {
+        .bahan-row.sudah-punya .bahan-teks {
             text-decoration: line-through;
             color: #a8a29e;
+        }
+
+        .bahan-row.sudah-punya .select-sembako {
+            opacity: 0.5;
+        }
+
+        .select-sembako {
+            font-size: 0.8rem;
+            border-radius: 0.6rem;
+            border-color: #d1fae5;
+            background-color: #f8fafc;
+            color: #1c1917;
+        }
+
+        .select-sembako:focus {
+            border-color: var(--rr-primary);
+            box-shadow: 0 0 0 0.2rem rgba(5, 150, 105, 0.15);
+        }
+
+        .estimasi-box {
+            background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+            border: 1px solid #a7f3d0;
+            border-radius: 1rem;
         }
 
         .step-number {
@@ -74,14 +95,6 @@ foreach ($listLangkah as $step) {
             align-items: center;
             justify-content: center;
             flex-shrink: 0;
-        }
-
-        .sembako-pill {
-            background-color: #f8fafc;
-            border: 1px solid #e2e8f0;
-            border-radius: 0.65rem;
-            padding: 0.45rem 0.65rem;
-            font-size: 0.78rem;
         }
     </style>
 </head>
@@ -100,7 +113,7 @@ foreach ($listLangkah as $step) {
         </div>
     </nav>
 
-    <main class="container py-5" style="max-width: 1020px;">
+    <main class="container py-5" style="max-width: 1060px;">
         <!-- Header Judul & Tombol Favorit -->
         <div class="bg-white border rounded-4 p-4 p-md-5 shadow-sm mb-4">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
@@ -125,19 +138,21 @@ foreach ($listLangkah as $step) {
         </div>
 
         <div class="row g-4">
-            <!-- Kolom Kiri: Bahan-Bahan + Checklist + Harga Toko Sembako -->
+            <!-- Kolom Kiri: Bahan + Dropdown Produk Sembako + Estimasi Harga -->
             <div class="col-12 col-lg-5">
-                <div class="bg-white border rounded-4 p-4 shadow-sm h-100">
+                <div class="bg-white border rounded-4 p-4 shadow-sm d-flex flex-column h-100">
                     <div class="d-flex justify-content-between align-items-center mb-2">
                         <h2 class="h5 fw-bold mb-0">
                             <i class="bi bi-basket2 text-success me-2"></i>Bahan-Bahan
                         </h2>
                         <span class="badge bg-light text-muted border"><?= count($listBahan) ?> item</span>
                     </div>
-                    <p class="text-muted small mb-3">Centang bahan yang sudah siap atau sudah dibeli.</p>
+                    <p class="text-muted small mb-3">
+                        Centang bahan yang <strong>sudah ada di rumah</strong> agar tidak ikut dihitung dalam estimasi belanja.
+                    </p>
 
                     <?php if (!empty($listBahan)): ?>
-                        <div class="list-group list-group-flush">
+                        <div class="list-group list-group-flush mb-4">
                             <?php foreach ($listBahan as $b): ?>
                                 <?php
                                 $takaranParts = array_filter([
@@ -148,8 +163,8 @@ foreach ($listLangkah as $step) {
                                 $keterangan = trim((string) ($b['keterangan'] ?? ''));
                                 $produkSembako = $b['produk_sembako'] ?? [];
                                 ?>
-                                <div class="list-group-item px-0 py-3 border-light">
-                                    <label class="d-flex align-items-start gap-2 bahan-item mb-0">
+                                <div class="list-group-item px-0 py-3 border-light bahan-row">
+                                    <label class="d-flex align-items-start gap-2 mb-0" style="cursor: pointer;">
                                         <input class="form-check-input mt-1 chk-bahan flex-shrink-0" type="checkbox">
                                         <div class="bahan-teks">
                                             <span class="fw-bold text-dark"><?= esc($b['nama_bahan']) ?></span>
@@ -164,21 +179,38 @@ foreach ($listLangkah as $step) {
 
                                     <?php if (!empty($produkSembako)): ?>
                                         <div class="mt-2 ms-4">
-                                            <div class="sembako-pill d-flex justify-content-between align-items-center gap-2">
-                                                <div class="text-truncate">
-                                                    <span class="badge bg-success-subtle text-success me-1">Toko Sembako</span>
-                                                    <span class="text-dark fw-medium"><?= esc($produkSembako[0]['name'] ?? '') ?></span>
-                                                </div>
-                                                <?php if (isset($produkSembako[0]['price'])): ?>
-                                                    <span class="fw-bold text-success text-nowrap">
-                                                        Rp<?= number_format((float) $produkSembako[0]['price'], 0, ',', '.') ?>
-                                                    </span>
-                                                <?php endif; ?>
-                                            </div>
+                                            <select class="form-select form-select-sm select-sembako" aria-label="Pilih produk sembako">
+                                                <?php foreach ($produkSembako as $prod): ?>
+                                                    <?php
+                                                    $harga = (float) ($prod['price'] ?? 0);
+                                                    $namaProd = $prod['name'] ?? 'Produk Sembako';
+                                                    ?>
+                                                    <option value="<?= esc($harga) ?>">
+                                                        <?= esc($namaProd) ?> — Rp<?= number_format($harga, 0, ',', '.') ?>
+                                                    </option>
+                                                <?php endforeach; ?>
+                                                <option value="0">— Tidak perlu beli produk ini —</option>
+                                            </select>
                                         </div>
                                     <?php endif; ?>
                                 </div>
                             <?php endforeach; ?>
+                        </div>
+
+                        <!-- Box Estimasi Total Belanja -->
+                        <div class="estimasi-box p-3 mt-auto">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="small fw-semibold text-success-emphasis">
+                                    <i class="bi bi-calculator me-1"></i>Estimasi Total Belanja
+                                </span>
+                                <span id="jumlahItemBeli" class="badge bg-success-subtle text-success">0 produk dipilih</span>
+                            </div>
+                            <div class="fs-4 fw-bold" style="color: #064e3b;" id="totalEstimasiHarga">
+                                Rp0
+                            </div>
+                            <small class="text-muted d-block mt-1" style="font-size: 0.74rem;">
+                                *Harga berdasarkan pilihan produk Toko Sembako yang belum dicentang.
+                            </small>
                         </div>
                     <?php else: ?>
                         <p class="text-muted small mb-0">Data bahan belum tersedia untuk resep ini.</p>
@@ -186,7 +218,7 @@ foreach ($listLangkah as $step) {
                 </div>
             </div>
 
-            <!-- Kolom Kanan: Cara Membuat (Dikelompokkan per Tahap) -->
+            <!-- Kolom Kanan: Cara Membuat -->
             <div class="col-12 col-lg-7">
                 <div class="bg-white border rounded-4 p-4 shadow-sm h-100">
                     <h2 class="h5 fw-bold mb-4">
@@ -195,7 +227,7 @@ foreach ($listLangkah as $step) {
 
                     <?php if (!empty($langkahPerTahap)): ?>
                         <?php foreach ($langkahPerTahap as $namaTahap => $steps): ?>
-                            <div class="mb-4 last-mb-0">
+                            <div class="mb-4">
                                 <h3 class="h6 text-uppercase fw-bold text-success mb-3 pb-2 border-bottom" style="letter-spacing: 0.5px;">
                                     <?= esc($namaTahap) ?>
                                 </h3>
@@ -203,7 +235,6 @@ foreach ($listLangkah as $step) {
                                     <?php foreach ($steps as $idx => $step): ?>
                                         <?php
                                         $nomor = $step['nomor_langkah'] ?? ($idx + 1);
-                                        // Ambil kolom teks langkah apa pun nama kolomnya di tabel `langkah`
                                         $teks = $step['deskripsi']
                                             ?? $step['instruksi']
                                             ?? $step['langkah']
@@ -230,12 +261,50 @@ foreach ($listLangkah as $step) {
     </main>
 
     <script>
-        // Checklist bahan (coret otomatis saat dicentang)
+        function hitungEstimasiBelanja() {
+            let total = 0;
+            let count = 0;
+
+            document.querySelectorAll('.bahan-row').forEach(row => {
+                const chk = row.querySelector('.chk-bahan');
+                const sel = row.querySelector('.select-sembako');
+
+                // Jika bahan belum dicentang (belum punya di rumah) dan punya dropdown sembako
+                if (sel && (!chk || !chk.checked)) {
+                    const harga = parseFloat(sel.value) || 0;
+                    if (harga > 0) {
+                        total += harga;
+                        count++;
+                    }
+                }
+            });
+
+            const totalEl = document.getElementById('totalEstimasiHarga');
+            const countEl = document.getElementById('jumlahItemBeli');
+
+            if (totalEl) {
+                totalEl.textContent = 'Rp' + total.toLocaleString('id-ID');
+            }
+            if (countEl) {
+                countEl.textContent = count + ' produk dipilih';
+            }
+        }
+
+        // Event saat checkbox bahan dicentang
         document.querySelectorAll('.chk-bahan').forEach(chk => {
             chk.addEventListener('change', function() {
-                this.closest('.bahan-item').classList.toggle('checked', this.checked);
+                this.closest('.bahan-row').classList.toggle('sudah-punya', this.checked);
+                hitungEstimasiBelanja();
             });
         });
+
+        // Event saat dropdown pilihan produk sembako diubah
+        document.querySelectorAll('.select-sembako').forEach(sel => {
+            sel.addEventListener('change', hitungEstimasiBelanja);
+        });
+
+        // Hitung estimasi awal saat halaman dibuka
+        hitungEstimasiBelanja();
 
         // Tombol Favorit (sinkron dengan like/unlike di database & localStorage)
         const btnFav = document.getElementById('btnFavoritDetail');
