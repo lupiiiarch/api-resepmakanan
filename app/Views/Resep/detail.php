@@ -2,35 +2,17 @@
 
 /** @var array $resep */
 
-// Deteksi otomatis data bahan & langkah dari controller, atau ambil langsung jika belum ada
-$listBahan = $bahan ?? $detail_bahan ?? $resep['bahan'] ?? $resep['bahan_bahan'] ?? [];
-$listLangkah = $langkah ?? $cara_membuat ?? $steps ?? $resep['langkah'] ?? $resep['langkah_memasak'] ?? [];
+$listBahan   = $resep['bahan'] ?? [];
+$listLangkah = $resep['langkah'] ?? [];
 
-if (empty($listBahan) && !empty($resep['id_resep'])) {
-    $db = \Config\Database::connect();
-    $listBahan = $db->table('resep_bahan')
-        ->select('bahan.nama_bahan, resep_bahan.*')
-        ->join('bahan', 'bahan.id_bahan = resep_bahan.id_bahan')
-        ->where('resep_bahan.id_resep', $resep['id_resep'])
-        ->get()
-        ->getResultArray();
-}
-
-if (empty($listLangkah) && empty($resep['cara_membuat']) && !empty($resep['id_resep'])) {
-    $db = \Config\Database::connect();
-    if ($db->tableExists('langkah_memasak')) {
-        $listLangkah = $db->table('langkah_memasak')
-            ->where('id_resep', $resep['id_resep'])
-            ->orderBy('urutan', 'ASC')
-            ->get()
-            ->getResultArray();
-    } elseif ($db->tableExists('resep_langkah')) {
-        $listLangkah = $db->table('resep_langkah')
-            ->where('id_resep', $resep['id_resep'])
-            ->orderBy('urutan', 'ASC')
-            ->get()
-            ->getResultArray();
+// Kelompokkan langkah berdasarkan tahap (Persiapan, Pengolahan, Penyajian, dll)
+$langkahPerTahap = [];
+foreach ($listLangkah as $step) {
+    $tahap = trim((string) ($step['tahap'] ?? 'Langkah Memasak'));
+    if ($tahap === '') {
+        $tahap = 'Langkah Memasak';
     }
+    $langkahPerTahap[$tahap][] = $step;
 }
 ?>
 <!DOCTYPE html>
@@ -75,22 +57,31 @@ if (empty($listLangkah) && empty($resep['cara_membuat']) && !empty($resep['id_re
             cursor: pointer;
         }
 
-        .bahan-item.checked span {
+        .bahan-item.checked .bahan-teks {
             text-decoration: line-through;
             color: #a8a29e;
         }
 
         .step-number {
-            width: 34px;
-            height: 34px;
+            width: 32px;
+            height: 32px;
             background: var(--rr-primary-soft);
             color: var(--rr-primary);
             font-weight: 700;
+            font-size: 0.88rem;
             border-radius: 50%;
             display: inline-flex;
             align-items: center;
             justify-content: center;
             flex-shrink: 0;
+        }
+
+        .sembako-pill {
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 0.65rem;
+            padding: 0.45rem 0.65rem;
+            font-size: 0.78rem;
         }
     </style>
 </head>
@@ -103,15 +94,16 @@ if (empty($listLangkah) && empty($resep['cara_membuat']) && !empty($resep['id_re
                 <i class="bi bi-arrow-left me-1"></i> Kembali ke Koleksi
             </a>
 
-            <span class="brand-font fw-bold fs-5" style="color: #064e3b;">
+            <a href="/" class="text-decoration-none brand-font fw-bold fs-5" style="color: #064e3b;">
                 Racik<span style="color: #059669;">Rasa</span>
-            </span>
+            </a>
         </div>
     </nav>
 
-    <main class="container py-5" style="max-width: 920px;">
+    <main class="container py-5" style="max-width: 1020px;">
+        <!-- Header Judul & Tombol Favorit -->
         <div class="bg-white border rounded-4 p-4 p-md-5 shadow-sm mb-4">
-            <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
                 <div>
                     <span class="badge rounded-pill px-3 py-2 mb-2" style="background: var(--rr-primary-soft); color: var(--rr-primary);">
                         Resep #<?= esc($resep['id_resep']) ?>
@@ -133,7 +125,7 @@ if (empty($listLangkah) && empty($resep['cara_membuat']) && !empty($resep['id_re
         </div>
 
         <div class="row g-4">
-            <!-- Kolom Bahan dengan Checklist -->
+            <!-- Kolom Kiri: Bahan-Bahan + Checklist + Harga Toko Sembako -->
             <div class="col-12 col-lg-5">
                 <div class="bg-white border rounded-4 p-4 shadow-sm h-100">
                     <div class="d-flex justify-content-between align-items-center mb-2">
@@ -144,56 +136,93 @@ if (empty($listLangkah) && empty($resep['cara_membuat']) && !empty($resep['id_re
                     </div>
                     <p class="text-muted small mb-3">Centang bahan yang sudah siap atau sudah dibeli.</p>
 
-                    <div class="list-group list-group-flush">
-                        <?php foreach ($listBahan as $b): ?>
-                            <?php
-                            $namaBahan = is_array($b) ? ($b['nama_bahan'] ?? $b['bahan'] ?? $b['nama'] ?? '') : $b;
-                            $takaran = is_array($b) ? ($b['takaran'] ?? $b['jumlah'] ?? $b['keterangan'] ?? '') : '';
-                            ?>
-                            <label class="list-group-item px-0 py-2 border-light d-flex align-items-center gap-2 bahan-item">
-                                <input class="form-check-input mt-0 chk-bahan" type="checkbox">
-                                <span>
-                                    <strong><?= esc($namaBahan) ?></strong>
-                                    <?php if (!empty($takaran)): ?>
-                                        <small class="text-muted">— <?= esc($takaran) ?></small>
+                    <?php if (!empty($listBahan)): ?>
+                        <div class="list-group list-group-flush">
+                            <?php foreach ($listBahan as $b): ?>
+                                <?php
+                                $takaranParts = array_filter([
+                                    $b['jumlah'] ?? '',
+                                    $b['satuan'] ?? ''
+                                ], fn($v) => trim((string)$v) !== '');
+                                $takaranStr = implode(' ', $takaranParts);
+                                $keterangan = trim((string) ($b['keterangan'] ?? ''));
+                                $produkSembako = $b['produk_sembako'] ?? [];
+                                ?>
+                                <div class="list-group-item px-0 py-3 border-light">
+                                    <label class="d-flex align-items-start gap-2 bahan-item mb-0">
+                                        <input class="form-check-input mt-1 chk-bahan flex-shrink-0" type="checkbox">
+                                        <div class="bahan-teks">
+                                            <span class="fw-bold text-dark"><?= esc($b['nama_bahan']) ?></span>
+                                            <?php if ($takaranStr !== ''): ?>
+                                                <span class="text-success fw-semibold ms-1">(<?= esc($takaranStr) ?>)</span>
+                                            <?php endif; ?>
+                                            <?php if ($keterangan !== ''): ?>
+                                                <small class="d-block text-muted"><?= esc($keterangan) ?></small>
+                                            <?php endif; ?>
+                                        </div>
+                                    </label>
+
+                                    <?php if (!empty($produkSembako)): ?>
+                                        <div class="mt-2 ms-4">
+                                            <div class="sembako-pill d-flex justify-content-between align-items-center gap-2">
+                                                <div class="text-truncate">
+                                                    <span class="badge bg-success-subtle text-success me-1">Toko Sembako</span>
+                                                    <span class="text-dark fw-medium"><?= esc($produkSembako[0]['name'] ?? '') ?></span>
+                                                </div>
+                                                <?php if (isset($produkSembako[0]['price'])): ?>
+                                                    <span class="fw-bold text-success text-nowrap">
+                                                        Rp<?= number_format((float) $produkSembako[0]['price'], 0, ',', '.') ?>
+                                                    </span>
+                                                <?php endif; ?>
+                                            </div>
+                                        </div>
                                     <?php endif; ?>
-                                </span>
-                            </label>
-                        <?php endforeach; ?>
-                    </div>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php else: ?>
+                        <p class="text-muted small mb-0">Data bahan belum tersedia untuk resep ini.</p>
+                    <?php endif; ?>
                 </div>
             </div>
 
-            <!-- Kolom Langkah Memasak -->
+            <!-- Kolom Kanan: Cara Membuat (Dikelompokkan per Tahap) -->
             <div class="col-12 col-lg-7">
                 <div class="bg-white border rounded-4 p-4 shadow-sm h-100">
                     <h2 class="h5 fw-bold mb-4">
                         <i class="bi bi-list-ol text-success me-2"></i>Cara Membuat
                     </h2>
 
-                    <?php if (!empty($listLangkah)): ?>
-                        <div class="d-flex flex-column gap-3">
-                            <?php foreach ($listLangkah as $i => $step): ?>
-                                <?php
-                                $nomor = is_array($step) ? ($step['urutan'] ?? $step['step'] ?? ($i + 1)) : ($i + 1);
-                                $teksLangkah = is_array($step) ? ($step['deskripsi'] ?? $step['instruksi'] ?? $step['langkah'] ?? $step['keterangan'] ?? '') : $step;
-                                ?>
-                                <div class="d-flex gap-3 align-items-start">
-                                    <span class="step-number"><?= esc($nomor) ?></span>
-                                    <p class="mb-0 pt-1" style="line-height: 1.65;">
-                                        <?= esc($teksLangkah) ?>
-                                    </p>
+                    <?php if (!empty($langkahPerTahap)): ?>
+                        <?php foreach ($langkahPerTahap as $namaTahap => $steps): ?>
+                            <div class="mb-4 last-mb-0">
+                                <h3 class="h6 text-uppercase fw-bold text-success mb-3 pb-2 border-bottom" style="letter-spacing: 0.5px;">
+                                    <?= esc($namaTahap) ?>
+                                </h3>
+                                <div class="d-flex flex-column gap-3">
+                                    <?php foreach ($steps as $idx => $step): ?>
+                                        <?php
+                                        $nomor = $step['nomor_langkah'] ?? ($idx + 1);
+                                        // Ambil kolom teks langkah apa pun nama kolomnya di tabel `langkah`
+                                        $teks = $step['deskripsi']
+                                            ?? $step['instruksi']
+                                            ?? $step['langkah']
+                                            ?? $step['isi_langkah']
+                                            ?? $step['keterangan']
+                                            ?? '';
+                                        ?>
+                                        <div class="d-flex gap-3 align-items-start">
+                                            <span class="step-number"><?= esc($nomor) ?></span>
+                                            <p class="mb-0 pt-1" style="line-height: 1.65;">
+                                                <?= esc($teks) ?>
+                                            </p>
+                                        </div>
+                                    <?php endforeach; ?>
                                 </div>
-                            <?php endforeach; ?>
-                        </div>
-                    <?php elseif (!empty($resep['cara_membuat'])): ?>
-                        <div style="white-space: pre-line; line-height: 1.75;">
-                            <?= esc($resep['cara_membuat']) ?>
-                        </div>
-                    <?php elseif (!empty($resep['langkah_text'])): ?>
-                        <div style="white-space: pre-line; line-height: 1.75;">
-                            <?= esc($resep['langkah_text']) ?>
-                        </div>
+                            </div>
+                        <?php endforeach; ?>
+                    <?php else: ?>
+                        <p class="text-muted small mb-0">Langkah pembuatan belum tersedia untuk resep ini.</p>
                     <?php endif; ?>
                 </div>
             </div>
@@ -208,7 +237,7 @@ if (empty($listLangkah) && empty($resep['cara_membuat']) && !empty($resep['id_re
             });
         });
 
-        // Tombol Favorit (terhubung dengan like/unlike di database & localStorage)
+        // Tombol Favorit (sinkron dengan like/unlike di database & localStorage)
         const btnFav = document.getElementById('btnFavoritDetail');
         const idResep = String(btnFav.dataset.id);
         let likedIds = JSON.parse(localStorage.getItem('racikrasa_liked') || '[]');
