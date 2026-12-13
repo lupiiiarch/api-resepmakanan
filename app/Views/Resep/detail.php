@@ -2,8 +2,30 @@
 
 /** @var array $resep */
 
-$listBahan   = $resep['bahan'] ?? [];
+$rawBahan    = $resep['bahan'] ?? [];
 $listLangkah = $resep['langkah'] ?? [];
+
+// Deduplikasi bahan yang kembar (misal: nama bahan & takaran sama)
+$listBahan = [];
+$seenBahan = [];
+foreach ($rawBahan as $b) {
+    $keyUnik = strtolower(trim((string) ($b['nama_bahan'] ?? '')))
+        . '|' . strtolower(trim((string) ($b['jumlah'] ?? '')))
+        . '|' . strtolower(trim((string) ($b['satuan'] ?? '')));
+
+    if (!isset($seenBahan[$keyUnik])) {
+        $seenBahan[$keyUnik] = count($listBahan);
+        $listBahan[] = $b;
+    } else {
+        $idxAda = $seenBahan[$keyUnik];
+        if (empty($listBahan[$idxAda]['keterangan']) && !empty($b['keterangan'])) {
+            $listBahan[$idxAda]['keterangan'] = $b['keterangan'];
+        }
+        if (empty($listBahan[$idxAda]['produk_sembako']) && !empty($b['produk_sembako'])) {
+            $listBahan[$idxAda]['produk_sembako'] = $b['produk_sembako'];
+        }
+    }
+}
 
 $langkahPerTahap = [];
 foreach ($listLangkah as $step) {
@@ -97,6 +119,25 @@ $fotoDetailUrl = getFotoDetailByJudul($resep['judul']);
             border-bottom: 1px solid #e7e5e4;
         }
 
+        .detail-hero-photo {
+            height: 210px;
+            background: linear-gradient(135deg, #f8fafc 0%, #ecfdf5 100%);
+            border-bottom: 1px solid #e7e5e4;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        .detail-hero-photo img {
+            max-height: 100%;
+            max-width: 100%;
+            width: auto;
+            height: auto;
+            object-fit: contain;
+            border-radius: 1rem;
+        }
+
         .bahan-row {
             transition: opacity 0.2s ease;
         }
@@ -163,8 +204,8 @@ $fotoDetailUrl = getFotoDetailByJudul($resep['judul']);
         <!-- Header Foto, Judul & Tombol Favorit -->
         <div class="bg-white border rounded-4 overflow-hidden shadow-sm mb-4">
             <?php if ($fotoDetailUrl): ?>
-                <div style="height: 320px; overflow: hidden; background-color: #f5f5f4;">
-                    <img src="<?= esc($fotoDetailUrl) ?>" alt="<?= esc($resep['judul']) ?>" class="w-100 h-100 object-fit-cover">
+                <div class="detail-hero-photo">
+                    <img src="<?= esc($fotoDetailUrl) ?>" alt="<?= esc($resep['judul']) ?>">
                 </div>
             <?php endif; ?>
 

@@ -47,7 +47,6 @@ function getFotoResepByJudul(string $judul): ?string
 {
     $l = strtolower($judul);
 
-    // Urutan pengecekan spesifik dulu agar "Nasi Goreng" & "Mi Goreng" tidak tertukar dengan "Goreng" biasa
     if (preg_match('/(nasi|bubur)/', $l)) {
         $file = '08-Nasi-Goreng-Udang.png';
     } elseif (preg_match('/(\bmie\b|\bmi\b|kwetiaw|kwetiau|misoa|bihun|soun|macaroni|spaghetti)/', $l)) {
@@ -67,7 +66,6 @@ function getFotoResepByJudul(string $judul): ?string
     } elseif (preg_match('/(bakar|panggang|saus|saos|tiram|asam manis|mentega|kecap|madu|lada hitam|teriyaki)/', $l)) {
         $file = '07-Udang-Bakar.png';
     } else {
-        // Fallback merata ke salah satu dari 9 gambar jika judul tidak mengandung kata kunci di atas
         $pool = [
             '01-Udang-Balado-Petai.png',
             '02-Bakso-Udang.png',
@@ -185,16 +183,34 @@ function getFotoResepByJudul(string $judul): ?string
             border-color: #a7f3d0;
         }
 
-        .recipe-card img {
+        .card-photo-box {
+            height: 165px;
+            background: linear-gradient(135deg, #f8fafc 0%, #ecfdf5 100%);
+            border-bottom: 1px solid #f1f5f9;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            padding: 2.3rem 0.75rem 0.65rem;
+        }
+
+        .card-photo-box img {
+            max-height: 100%;
+            max-width: 100%;
+            width: auto;
+            height: auto;
+            object-fit: contain;
+            border-radius: 0.75rem;
             transition: transform 0.35s ease;
         }
 
-        .recipe-card:hover img {
-            transform: scale(1.04);
+        .recipe-card:hover .card-photo-box img {
+            transform: scale(1.05);
         }
 
         .card-banner {
-            height: 185px;
+            height: 165px;
             position: relative;
             display: flex;
             flex-direction: column;
@@ -225,9 +241,10 @@ function getFotoResepByJudul(string $judul): ?string
             background: rgba(255, 255, 255, 0.95);
             color: #1c1917;
             font-weight: 600;
-            font-size: 0.8rem;
-            padding: 0.35rem 0.8rem;
+            font-size: 0.78rem;
+            padding: 0.3rem 0.75rem;
             border-radius: 999px;
+            border: 1px solid #e7e5e4;
             transition: transform 0.15s ease;
         }
 
@@ -236,7 +253,7 @@ function getFotoResepByJudul(string $judul): ?string
         }
 
         .badge-kategori {
-            background: rgba(0, 0, 0, 0.38);
+            background: rgba(6, 78, 59, 0.82);
             backdrop-filter: blur(4px);
             color: #ffffff;
             font-weight: 600;
@@ -346,21 +363,22 @@ function getFotoResepByJudul(string $judul): ?string
                     <div class="col-12 col-md-6 col-lg-4" data-resep-id="<?= esc($item['id_resep']) ?>">
                         <article class="recipe-card position-relative">
                             <?php if ($fotoUrl): ?>
-                                <div class="position-relative" style="height: 195px; overflow: hidden; background-color: #f5f5f4;">
-                                    <img src="<?= esc($fotoUrl) ?>" alt="<?= esc($item['judul']) ?>" class="w-100 h-100 object-fit-cover">
-                                    <div class="position-absolute top-0 start-0 end-0 p-3 d-flex justify-content-between align-items-center" style="background: linear-gradient(to bottom, rgba(0,0,0,0.45), transparent);">
+                                <div class="card-photo-box">
+                                    <div class="position-absolute top-0 start-0 end-0 px-3 pt-2 d-flex justify-content-between align-items-center" style="z-index: 2;">
                                         <span class="badge-kategori">
                                             <i class="bi <?= $tema['icon'] ?> me-1"></i><?= esc($tema['label']) ?>
                                         </span>
 
                                         <button type="button"
-                                            class="badge-likes btn-suka border-0 shadow-sm"
+                                            class="badge-likes btn-suka shadow-sm"
                                             data-id="<?= esc($item['id_resep']) ?>"
                                             style="z-index: 3; cursor: pointer;">
                                             <i class="bi bi-heart text-danger me-1"></i>
                                             <span class="jumlah-suka"><?= esc($item['jumlah_suka'] ?? 0) ?></span> Suka
                                         </button>
                                     </div>
+
+                                    <img src="<?= esc($fotoUrl) ?>" alt="<?= esc($item['judul']) ?>">
                                 </div>
                             <?php else: ?>
                                 <div class="card-banner" style="background: <?= $tema['bg'] ?>;">
