@@ -216,6 +216,7 @@ class ResepController extends ResourceController
 
         $builder->groupBy('r.id_resep');
         // Urutkan resep yang paling banyak mencocokkan bahan di atas
+        $builder->having('COUNT(DISTINCT b.id_bahan) >=', count($keywords));
         $builder->orderBy('jumlah_bahan_cocok', 'DESC');
         $builder->orderBy('r.jumlah_suka', 'DESC');
         $builder->limit(10);

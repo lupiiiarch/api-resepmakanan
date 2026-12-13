@@ -7,7 +7,6 @@ use CodeIgniter\Router\RouteCollection;
 // Halaman Web Utama & Detail
 $routes->get('/', 'WebResepController::index');
 $routes->get('resep/(:num)', 'WebResepController::detail/$1');
-$routes->post('resep/rekomendasi-keranjang', 'ResepController::rekomendasiKeranjang');
 
 // Rute pengecekan status API (tanpa filter apikey)
 $routes->get('api/status', static function () {
@@ -20,6 +19,7 @@ $routes->get('api/status', static function () {
 // Grup Endpoint REST API (membutuhkan header/parameter apikey)
 $routes->group('api', ['namespace' => 'App\Controllers\Api', 'filter' => 'apikey'], static function ($routes) {
     $routes->get('resep/cari-bahan', 'ResepController::cariByBahan');
+    $routes->post('resep/rekomendasi-keranjang', 'ResepController::rekomendasiKeranjang');
     $routes->resource('resep', ['controller' => 'ResepController', 'except' => 'new,edit']);
     $routes->resource('bahan', ['controller' => 'BahanController', 'except' => 'new,edit']);
     $routes->resource('resep_bahan', ['controller' => 'ResepBahanController', 'except' => 'new,edit']);
