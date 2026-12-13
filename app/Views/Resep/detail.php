@@ -1,8 +1,37 @@
 <?php
 
 /** @var array $resep */
-/** @var array $bahan */
-/** @var array $langkah */
+
+// Deteksi otomatis data bahan & langkah dari controller, atau ambil langsung jika belum ada
+$listBahan = $bahan ?? $detail_bahan ?? $resep['bahan'] ?? $resep['bahan_bahan'] ?? [];
+$listLangkah = $langkah ?? $cara_membuat ?? $steps ?? $resep['langkah'] ?? $resep['langkah_memasak'] ?? [];
+
+if (empty($listBahan) && !empty($resep['id_resep'])) {
+    $db = \Config\Database::connect();
+    $listBahan = $db->table('resep_bahan')
+        ->select('bahan.nama_bahan, resep_bahan.*')
+        ->join('bahan', 'bahan.id_bahan = resep_bahan.id_bahan')
+        ->where('resep_bahan.id_resep', $resep['id_resep'])
+        ->get()
+        ->getResultArray();
+}
+
+if (empty($listLangkah) && empty($resep['cara_membuat']) && !empty($resep['id_resep'])) {
+    $db = \Config\Database::connect();
+    if ($db->tableExists('langkah_memasak')) {
+        $listLangkah = $db->table('langkah_memasak')
+            ->where('id_resep', $resep['id_resep'])
+            ->orderBy('urutan', 'ASC')
+            ->get()
+            ->getResultArray();
+    } elseif ($db->tableExists('resep_langkah')) {
+        $listLangkah = $db->table('resep_langkah')
+            ->where('id_resep', $resep['id_resep'])
+            ->orderBy('urutan', 'ASC')
+            ->get()
+            ->getResultArray();
+    }
+}
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -111,18 +140,22 @@
                         <h2 class="h5 fw-bold mb-0">
                             <i class="bi bi-basket2 text-success me-2"></i>Bahan-Bahan
                         </h2>
-                        <span class="badge bg-light text-muted border"><?= count($bahan ?? []) ?> item</span>
+                        <span class="badge bg-light text-muted border"><?= count($listBahan) ?> item</span>
                     </div>
                     <p class="text-muted small mb-3">Centang bahan yang sudah siap atau sudah dibeli.</p>
 
                     <div class="list-group list-group-flush">
-                        <?php foreach (($bahan ?? []) as $idx => $b): ?>
+                        <?php foreach ($listBahan as $b): ?>
+                            <?php
+                            $namaBahan = is_array($b) ? ($b['nama_bahan'] ?? $b['bahan'] ?? $b['nama'] ?? '') : $b;
+                            $takaran = is_array($b) ? ($b['takaran'] ?? $b['jumlah'] ?? $b['keterangan'] ?? '') : '';
+                            ?>
                             <label class="list-group-item px-0 py-2 border-light d-flex align-items-center gap-2 bahan-item">
                                 <input class="form-check-input mt-0 chk-bahan" type="checkbox">
                                 <span>
-                                    <strong><?= esc($b['nama_bahan'] ?? $b['bahan'] ?? '') ?></strong>
-                                    <?php if (!empty($b['takaran']) || !empty($b['jumlah'])): ?>
-                                        <small class="text-muted">— <?= esc($b['takaran'] ?? $b['jumlah']) ?></small>
+                                    <strong><?= esc($namaBahan) ?></strong>
+                                    <?php if (!empty($takaran)): ?>
+                                        <small class="text-muted">— <?= esc($takaran) ?></small>
                                     <?php endif; ?>
                                 </span>
                             </label>
@@ -138,13 +171,17 @@
                         <i class="bi bi-list-ol text-success me-2"></i>Cara Membuat
                     </h2>
 
-                    <?php if (!empty($langkah)): ?>
+                    <?php if (!empty($listLangkah)): ?>
                         <div class="d-flex flex-column gap-3">
-                            <?php foreach ($langkah as $i => $step): ?>
+                            <?php foreach ($listLangkah as $i => $step): ?>
+                                <?php
+                                $nomor = is_array($step) ? ($step['urutan'] ?? $step['step'] ?? ($i + 1)) : ($i + 1);
+                                $teksLangkah = is_array($step) ? ($step['deskripsi'] ?? $step['instruksi'] ?? $step['langkah'] ?? $step['keterangan'] ?? '') : $step;
+                                ?>
                                 <div class="d-flex gap-3 align-items-start">
-                                    <span class="step-number"><?= esc($step['urutan'] ?? ($i + 1)) ?></span>
+                                    <span class="step-number"><?= esc($nomor) ?></span>
                                     <p class="mb-0 pt-1" style="line-height: 1.65;">
-                                        <?= esc($step['deskripsi'] ?? $step['instruksi'] ?? $step) ?>
+                                        <?= esc($teksLangkah) ?>
                                     </p>
                                 </div>
                             <?php endforeach; ?>
@@ -152,6 +189,10 @@
                     <?php elseif (!empty($resep['cara_membuat'])): ?>
                         <div style="white-space: pre-line; line-height: 1.75;">
                             <?= esc($resep['cara_membuat']) ?>
+                        </div>
+                    <?php elseif (!empty($resep['langkah_text'])): ?>
+                        <div style="white-space: pre-line; line-height: 1.75;">
+                            <?= esc($resep['langkah_text']) ?>
                         </div>
                     <?php endif; ?>
                 </div>
