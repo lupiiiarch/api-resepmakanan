@@ -180,12 +180,6 @@
                         Pilih produk dari <strong>Toko Sembako</strong> untuk menghitung total belanja resep ini.
                     </p>
 
-                    <?php if (!empty($api_debug)): ?>
-                        <div class="alert alert-secondary py-2 px-3 small mb-3">
-                            <strong>Status API Sembako:</strong> <?= esc($api_debug) ?>
-                        </div>
-                    <?php endif; ?>
-
                     <?php if (!empty($resep['bahan'])): ?>
                         <ul class="list-group list-group-flush mb-3">
                             <?php foreach ($resep['bahan'] as $b): ?>
