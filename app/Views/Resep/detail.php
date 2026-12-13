@@ -1,6 +1,7 @@
 <?php
 
 /** @var array $resep */
+/** @var string|null $api_debug */
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -56,18 +57,32 @@
         }
 
         .ingredient-item {
-            cursor: pointer;
             transition: background-color 0.15s ease;
-            user-select: none;
-        }
-
-        .ingredient-item:hover {
-            background-color: #f5f5f4;
         }
 
         .ingredient-item.checked .ingredient-name {
             text-decoration: line-through;
             color: #a8a29e;
+        }
+
+        .sembako-select {
+            font-size: 0.82rem;
+            border-radius: 0.65rem;
+            border-color: #d1fae5;
+            background-color: #f0fdf4;
+            color: #065f46;
+            font-weight: 500;
+        }
+
+        .sembako-select:focus {
+            border-color: var(--rr-primary);
+            box-shadow: 0 0 0 0.2rem rgba(5, 150, 105, 0.15);
+        }
+
+        .total-budget-box {
+            background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+            border: 1px solid #a7f3d0;
+            border-radius: 1rem;
         }
 
         .step-number {
@@ -151,44 +166,88 @@
             <?php endif; ?>
         </div>
 
-        <!-- Konten Utama: Bahan & Langkah -->
+        <!-- Konten Utama: Bahan + Harga Sembako & Langkah Memasak -->
         <div class="row g-4">
-            <!-- Kolom Kiri: Daftar Bahan Interaktif -->
+            <!-- Kolom Kiri: Daftar Bahan & Estimasi Harga Toko Sembako -->
             <div class="col-lg-5">
                 <div class="ingredient-card p-4 shadow-sm">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
                         <h2 class="h5 fw-bold mb-0" style="color: #064e3b;">
-                            <i class="bi bi-basket2-fill text-success me-2"></i>Bahan-Bahan
+                            <i class="bi bi-basket2-fill text-success me-2"></i>Bahan &amp; Estimasi Harga
                         </h2>
-                        <span class="badge bg-light text-muted border">Klik untuk centang</span>
                     </div>
+                    <p class="text-muted small mb-3">
+                        Pilih produk dari <strong>Toko Sembako</strong> untuk menghitung total belanja resep ini.
+                    </p>
+
+                    <?php if (!empty($api_debug)): ?>
+                        <div class="alert alert-secondary py-2 px-3 small mb-3">
+                            <strong>Status API Sembako:</strong> <?= esc($api_debug) ?>
+                        </div>
+                    <?php endif; ?>
 
                     <?php if (!empty($resep['bahan'])): ?>
-                        <ul class="list-group list-group-flush">
+                        <ul class="list-group list-group-flush mb-3">
                             <?php foreach ($resep['bahan'] as $b): ?>
-                                <li class="list-group-item px-2 py-3 d-flex justify-content-between align-items-start ingredient-item" onclick="toggleBahan(this)">
-                                    <div class="d-flex align-items-start gap-2 pe-2">
-                                        <input class="form-check-input mt-1" type="checkbox">
-                                        <div>
-                                            <div class="fw-semibold ingredient-name"><?= esc($b['nama_bahan']) ?></div>
-                                            <?php if (!empty($b['keterangan'])): ?>
-                                                <div class="text-muted small"><?= esc($b['keterangan']) ?></div>
-                                            <?php endif; ?>
+                                <?php $produkList = $b['produk_sembako'] ?? []; ?>
+                                <li class="list-group-item px-0 py-3 ingredient-item">
+                                    <div class="d-flex justify-content-between align-items-start gap-2">
+                                        <div class="d-flex align-items-start gap-2">
+                                            <input class="form-check-input mt-1" type="checkbox" onchange="toggleBahan(this)">
+                                            <div>
+                                                <div class="fw-semibold ingredient-name"><?= esc($b['nama_bahan']) ?></div>
+                                                <?php if (!empty($b['keterangan'])): ?>
+                                                    <div class="text-muted small"><?= esc($b['keterangan']) ?></div>
+                                                <?php endif; ?>
+                                            </div>
                                         </div>
+                                        <span class="badge rounded-pill px-3 py-2 text-nowrap" style="background-color: var(--rr-primary-soft); color: var(--rr-primary-dark); font-weight: 600;">
+                                            <?= esc($b['jumlah']) ?> <?= esc($b['satuan']) ?>
+                                        </span>
                                     </div>
-                                    <span class="badge rounded-pill px-3 py-2" style="background-color: var(--rr-primary-soft); color: var(--rr-primary-dark); font-weight: 600;">
-                                        <?= esc($b['jumlah']) ?> <?= esc($b['satuan']) ?>
-                                    </span>
+
+                                    <!-- Pilihan Produk dari API Toko Sembako -->
+                                    <div class="mt-2 ps-4">
+                                        <?php if (!empty($produkList)): ?>
+                                            <div class="d-flex align-items-center gap-1 mb-1">
+                                                <i class="bi bi-shop text-success small"></i>
+                                                <span class="small text-success fw-semibold">Tersedia di Toko Sembako:</span>
+                                            </div>
+                                            <select class="form-select form-select-sm sembako-select" onchange="hitungTotalBelanja()">
+                                                <?php foreach ($produkList as $idx => $p): ?>
+                                                    <option value="<?= esc($p['price']) ?>" <?= $idx === 0 ? 'selected' : '' ?>>
+                                                        <?= esc($p['name']) ?> — Rp <?= number_format((float) $p['price'], 0, ',', '.') ?>
+                                                    </option>
+                                                <?php endforeach; ?>
+                                                <option value="0">— Tidak perlu beli (sudah punya) —</option>
+                                            </select>
+                                        <?php else: ?>
+                                            <span class="badge bg-light text-muted border fw-normal">
+                                                <i class="bi bi-info-circle me-1"></i> Produk tidak tersedia di Toko Sembako
+                                            </span>
+                                        <?php endif; ?>
+                                    </div>
                                 </li>
                             <?php endforeach; ?>
                         </ul>
+
+                        <!-- Box Total Estimasi Biaya Belanja -->
+                        <div class="total-budget-box p-3 d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="small fw-semibold text-success text-uppercase" style="letter-spacing: 0.4px;">Estimasi Biaya Belanja</div>
+                                <div class="text-muted" style="font-size: 0.75rem;">Berdasarkan produk terpilih di atas</div>
+                            </div>
+                            <div id="totalBelanjaText" class="fs-5 fw-bold" style="color: #064e3b;">
+                                Rp 0
+                            </div>
+                        </div>
                     <?php else: ?>
                         <p class="text-muted mb-0">Data bahan belum tersedia.</p>
                     <?php endif; ?>
                 </div>
             </div>
 
-            <!-- Kolom Kanan: Langkah Memasak -->
+            <!-- Kolom Kanan: Langkah Memasak Dikelompokkan Per Tahap -->
             <div class="col-lg-7">
                 <div class="step-card p-4 shadow-sm">
                     <h2 class="h5 fw-bold mb-4" style="color: #064e3b;">
@@ -197,7 +256,6 @@
 
                     <?php if (!empty($resep['langkah'])): ?>
                         <?php
-                        // Kelompokkan langkah berdasarkan tahap (Persiapan, Pengolahan, Penyajian)
                         $langkahPerTahap = [];
                         foreach ($resep['langkah'] as $l) {
                             $namaTahap = !empty($l['tahap']) ? $l['tahap'] : 'Langkah Memasak';
@@ -206,7 +264,7 @@
                         ?>
 
                         <?php foreach ($langkahPerTahap as $tahap => $daftarLangkah): ?>
-                            <div class="mb-4 last-mb-0">
+                            <div class="mb-4">
                                 <div class="d-flex align-items-center gap-2 mb-3">
                                     <span class="badge rounded-pill px-3 py-2" style="background-color: #d1fae5; color: #065f46; font-size: 0.85rem;">
                                         <i class="bi bi-layers-fill me-1"></i> Tahap <?= esc($tahap) ?>
@@ -235,6 +293,30 @@
                     <?php endif; ?>
                 </div>
             </div>
+        </div>
+    </div>
+
+    <script>
+        function toggleBahan(cb) {
+            const item = cb.closest('.ingredient-item');
+            item.classList.toggle('checked', cb.checked);
+        }
+
+        function hitungTotalBelanja() {
+            const selects = document.querySelectorAll('.sembako-select');
+            let total = 0;
+
+            selects.forEach(sel => {
+                const harga = parseFloat(sel.value) || 0;
+                total += harga;
+            });
+
+            document.getElementById('totalBelanjaText').textContent =
+                'Rp ' + total.toLocaleString('id-ID');
+        }
+
+        document.addEventListener('DOMContentLoaded', hitungTotalBelanja);
+    </script>
 </body>
 
 </html>

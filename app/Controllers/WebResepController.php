@@ -20,7 +20,6 @@ class WebResepController extends BaseController
             'keyword' => $keyword
         ];
 
-        // Perhatikan huruf R besar pada 'Resep/index'
         return view('Resep/index', $data);
     }
 
@@ -56,21 +55,24 @@ class WebResepController extends BaseController
             ->orderBy('id_langkah', 'ASC')
             ->get()->getResultArray();
 
-        // 3. Integrasi API Toko Sembako: kirim semua nama bahan dalam 1 batch request
-        $hargaMap = [];
+        // 3. Integrasi API Toko Sembako
+        $hasilApi = ['map' => [], 'debug' => 'Tidak ada daftar bahan pada resep ini.'];
         if (!empty($resep['bahan'])) {
             $namaBahanList = array_values(array_unique(array_column($resep['bahan'], 'nama_bahan')));
-            $hargaMap = $this->ambilHargaSembako($namaBahanList);
+            $hasilApi = $this->ambilHargaSembako($namaBahanList);
         }
 
         // Pasangkan daftar pilihan produk sembako ke masing-masing bahan
         foreach ($resep['bahan'] as &$b) {
             $key = strtolower(trim($b['nama_bahan']));
-            $b['produk_sembako'] = $hargaMap[$key] ?? [];
+            $b['produk_sembako'] = $hasilApi['map'][$key] ?? [];
         }
         unset($b);
 
-        return view('Resep/detail', ['resep' => $resep]);
+        return view('Resep/detail', [
+            'resep'     => $resep,
+            'api_debug' => $hasilApi['debug'],
+        ]);
     }
 
     private function ambilHargaSembako(array $names): array
@@ -79,14 +81,14 @@ class WebResepController extends BaseController
         $token = env('SEMBAKO_API_TOKEN', 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpYXQiOjE3OTcxMzA4MjUsImV4cCI6MTgyODY2NjgyNSwiZGF0YSI6eyJ1c2VyX2lkIjoxLCJyb2xlIjoicmVzZXAifX0.g6Tp3-1Mhu-oWm0Q735-hNsMIQrO9NpUBzTb3imUGaw');
 
         if (empty($names) || empty($token)) {
-            return [];
+            return ['map' => [], 'debug' => 'Daftar bahan atau token API kosong.'];
         }
 
         try {
             $client = \Config\Services::curlrequest([
-                'timeout'     => 5,
+                'timeout'     => 8,
                 'http_errors' => false,
-                'verify'      => false, // Penting agar HTTPS ke alamat IP (self-signed SSL) tidak ditolak cURL
+                'verify'      => false,
             ]);
 
             $response = $client->post($url, [
@@ -100,11 +102,17 @@ class WebResepController extends BaseController
                 ],
             ]);
 
-            if ($response->getStatusCode() !== 200) {
-                return [];
+            $status = $response->getStatusCode();
+            $rawBody = $response->getBody();
+
+            if ($status !== 200) {
+                return [
+                    'map'   => [],
+                    'debug' => "HTTP $status dari $url — Respons: " . substr(strip_tags($rawBody), 0, 150)
+                ];
             }
 
-            $body = json_decode($response->getBody(), true);
+            $body = json_decode($rawBody, true);
             $map = [];
 
             if (!empty($body['data']) && is_array($body['data'])) {
@@ -116,9 +124,16 @@ class WebResepController extends BaseController
                 }
             }
 
-            return $map;
+            $foundCount = $body['total_found'] ?? count($map);
+            return [
+                'map'   => $map,
+                'debug' => "Terhubung (HTTP 200) ke $url — Ditemukan $foundCount dari " . count($names) . " bahan."
+            ];
         } catch (\Throwable $e) {
-            return [];
+            return [
+                'map'   => [],
+                'debug' => "Koneksi gagal ke $url — Error: " . $e->getMessage()
+            ];
         }
     }
 }
