@@ -205,17 +205,22 @@
                 Jelajahi koleksi resep pilihan lengkap dengan takaran bahan dan panduan langkah demi langkah yang praktis.
             </p>
 
-            <form action="/" method="GET" class="mx-auto" style="max-width: 600px;">
-                <div class="search-pill d-flex align-items-center">
-                    <i class="bi bi-search text-muted fs-5 me-2"></i>
-                    <input type="text" name="q" class="form-control" placeholder="Cari nama masakan (misal: Telur Dadar, Soto, Nasi Goreng)..." value="<?= esc($keyword ?? '') ?>">
-                    <?php if (!empty($keyword)): ?>
-                        <a href="/" class="btn btn-link text-muted text-decoration-none px-2" title="Hapus pencarian">
-                            <i class="bi bi-x-circle-fill"></i>
-                        </a>
-                    <?php endif; ?>
-                    <button type="submit" class="btn btn-rr-primary">Cari</button>
-                </div>
+            <form action="/" method="get" class="search-box mx-auto d-flex align-items-center bg-white rounded-pill p-2 shadow-sm" style="max-width: 640px; border: 1px solid #d1fae5;">
+                <i class="bi bi-search text-muted ms-3 me-2 fs-5"></i>
+                <input
+                    type="text"
+                    name="q"
+                    value="<?= esc($keyword ?? '') ?>"
+                    class="form-control border-0 shadow-none bg-transparent"
+                    placeholder="Cari nama masakan atau bahan (misal: Telur Dadar, Udang, Soto)...">
+                <?php if (!empty($keyword)): ?>
+                    <a href="/" class="btn btn-link text-muted text-decoration-none px-2" title="Reset pencarian">
+                        <i class="bi bi-x-lg"></i>
+                    </a>
+                <?php endif; ?>
+                <button type="submit" class="btn btn-success rounded-pill px-4 py-2 fw-semibold">
+                    Cari
+                </button>
             </form>
         </div>
     </header>

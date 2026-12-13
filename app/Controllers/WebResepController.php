@@ -9,14 +9,22 @@ class WebResepController extends BaseController
     public function index()
     {
         $model = new ResepModel();
-        $keyword = $this->request->getGet('q');
+        $keyword = trim((string) $this->request->getGet('q'));
 
-        if ($keyword) {
-            $model->like('judul', $keyword, 'both', null, true);
+        if ($keyword !== '') {
+            $kwLower = strtolower($keyword);
+            $model->distinct()
+                ->select('resep.*')
+                ->join('resep_bahan', 'resep_bahan.id_resep = resep.id_resep', 'left')
+                ->join('bahan', 'bahan.id_bahan = resep_bahan.id_bahan', 'left')
+                ->groupStart()
+                ->where("LOWER(resep.judul) LIKE '%" . $model->db->escapeLikeString($kwLower) . "%'", null, false)
+                ->orWhere("LOWER(bahan.nama_bahan) LIKE '%" . $model->db->escapeLikeString($kwLower) . "%'", null, false)
+                ->groupEnd();
         }
 
         $data = [
-            'resep'   => $model->orderBy('id_resep', 'ASC')->findAll(),
+            'resep'   => $model->orderBy('resep.id_resep', 'ASC')->findAll(),
             'keyword' => $keyword
         ];
 
