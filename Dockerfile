@@ -15,11 +15,17 @@ COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
 WORKDIR /app
 COPY . /app
 
+# Siapkan file .env dari template env jika belum ada
+RUN cp -n env .env || true
+
 # Install dependensi PHP
 RUN composer install --no-dev --optimize-autoloader
 
 # Beri izin tulis pada folder writable CodeIgniter
 RUN chmod -R 777 writable
 
-# Jalankan server CodeIgniter pada port yang diminta Render
-CMD php spark serve --host 0.0.0.0 --port ${PORT:-8080}
+# Buka port 8080 sesuai WEBSITES_PORT di Azure
+EXPOSE 8080
+
+# Jalankan PHP server langsung mengarah ke folder public di port 8080
+CMD ["php", "-S", "0.0.0.0:8080", "-t", "public"]
