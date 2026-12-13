@@ -75,7 +75,7 @@ class WebResepController extends BaseController
 
     private function ambilHargaSembako(array $names): array
     {
-        $url = env('SEMBAKO_API_URL', 'http://20.2.80.27/api/products/batch-prices');
+        $url = env('SEMBAKO_API_URL', 'https://20.2.80.27/api/products/batch-prices');
         $token = env('SEMBAKO_API_TOKEN', 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpYXQiOjE3OTcxMzA4MjUsImV4cCI6MTgyODY2NjgyNSwiZGF0YSI6eyJ1c2VyX2lkIjoxLCJyb2xlIjoicmVzZXAifX0.g6Tp3-1Mhu-oWm0Q735-hNsMIQrO9NpUBzTb3imUGaw');
 
         if (empty($names) || empty($token)) {
@@ -84,8 +84,9 @@ class WebResepController extends BaseController
 
         try {
             $client = \Config\Services::curlrequest([
-                'timeout' => 5,
+                'timeout'     => 5,
                 'http_errors' => false,
+                'verify'      => false, // Penting agar HTTPS ke alamat IP (self-signed SSL) tidak ditolak cURL
             ]);
 
             $response = $client->post($url, [
@@ -95,7 +96,7 @@ class WebResepController extends BaseController
                     'Accept'        => 'application/json',
                 ],
                 'json' => [
-                    'names' => array_slice($names, 0, 50), // Sesuai batas maksimal 50 bahan
+                    'names' => array_slice($names, 0, 50),
                 ],
             ]);
 
@@ -117,7 +118,6 @@ class WebResepController extends BaseController
 
             return $map;
         } catch (\Throwable $e) {
-            // Jika server toko sembako sedang offline/timeout, halaman resep tetap tampil normal tanpa error
             return [];
         }
     }
