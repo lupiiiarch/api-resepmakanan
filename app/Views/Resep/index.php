@@ -2,6 +2,46 @@
 
 /** @var array $resep */
 /** @var string|null $keyword */
+
+function getTemaResep(string $judul): array
+{
+    $l = strtolower($judul);
+
+    if (preg_match('/(tepung|crispy|goreng|perkedel|oatmeal|ball|bakso|baso|martabak)/', $l)) {
+        return [
+            'label' => 'Goreng & Renyah',
+            'bg'    => 'linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%)',
+            'icon'  => 'bi-fire',
+        ];
+    }
+    if (preg_match('/(balado|sambal|sambel|pedas|rica|padang|asam manis|lombok|cabe|cabai|merah|ijo|hijau)/', $l)) {
+        return [
+            'label' => 'Pedas & Bumbu Kaya',
+            'bg'    => 'linear-gradient(135deg, #e11d48 0%, #fb7185 100%)',
+            'icon'  => 'bi-flame',
+        ];
+    }
+    if (preg_match('/(sup|kuah|tom yam|lempah|bubur|misoa|kwetiaw|nasi|macaroni)/', $l)) {
+        return [
+            'label' => 'Kuah, Mie & Nasi',
+            'bg'    => 'linear-gradient(135deg, #0284c7 0%, #38bdf8 100%)',
+            'icon'  => 'bi-cup-hot-fill',
+        ];
+    }
+    if (preg_match('/(tumis|oseng|cah|sayur|kangkung|buncis|brokoli|pokcoy|sawi|kacang|pare|jamur|kol|labu|tahu|tempe|pete|petai|kentang)/', $l)) {
+        return [
+            'label' => 'Tumis & Sayuran',
+            'bg'    => 'linear-gradient(135deg, #059669 0%, #34d399 100%)',
+            'icon'  => 'bi-flower1',
+        ];
+    }
+
+    return [
+        'label' => 'Olahan Spesial',
+        'bg'    => 'linear-gradient(135deg, #ea580c 0%, #fb923c 100%)',
+        'icon'  => 'bi-stars',
+    ];
+}
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -99,53 +139,57 @@
             border-color: #a7f3d0;
         }
 
-        .recipe-card img {
-            transition: transform 0.4s ease;
-        }
-
-        .recipe-card:hover img {
-            transform: scale(1.04);
-        }
-
         .card-banner {
-            height: 185px;
-            background: linear-gradient(135deg, #059669 0%, #10b981 60%, #34d399 100%);
+            height: 135px;
             position: relative;
             display: flex;
-            align-items: center;
+            flex-direction: column;
             justify-content: space-between;
-            padding: 1.25rem;
+            padding: 1.15rem 1.25rem;
+            overflow: hidden;
         }
 
         .card-banner-pattern {
             position: absolute;
             inset: 0;
-            opacity: 0.14;
+            opacity: 0.16;
             background-image: radial-gradient(#ffffff 1.5px, transparent 1.5px);
             background-size: 14px 14px;
         }
 
+        .card-banner-watermark {
+            position: absolute;
+            right: -12px;
+            bottom: -18px;
+            font-size: 5.5rem;
+            color: rgba(255, 255, 255, 0.18);
+            transform: rotate(-12deg);
+            pointer-events: none;
+        }
+
         .badge-likes {
-            background: rgba(255, 255, 255, 0.94);
+            background: rgba(255, 255, 255, 0.95);
             color: #1c1917;
             font-weight: 600;
             font-size: 0.8rem;
-            padding: 0.35rem 0.75rem;
+            padding: 0.35rem 0.8rem;
             border-radius: 999px;
-            z-index: 1;
+            transition: transform 0.15s ease;
         }
 
-        .recipe-icon-box {
-            width: 44px;
-            height: 44px;
-            background: rgba(255, 255, 255, 0.22);
+        .badge-likes:hover {
+            transform: scale(1.05);
+        }
+
+        .badge-kategori {
+            background: rgba(0, 0, 0, 0.22);
             backdrop-filter: blur(4px);
-            border-radius: 12px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: #fff;
-            font-size: 1.35rem;
+            color: #ffffff;
+            font-weight: 600;
+            font-size: 0.72rem;
+            padding: 0.3rem 0.75rem;
+            border-radius: 999px;
+            letter-spacing: 0.2px;
             z-index: 1;
         }
 
@@ -202,7 +246,7 @@
                     name="q"
                     value="<?= esc($keyword ?? '') ?>"
                     class="form-control border-0 shadow-none bg-transparent"
-                    placeholder="Cari nama masakan atau bahan (misal: Telur Dadar, Udang, Soto)...">
+                    placeholder="Cari nama masakan atau bahan (misal: Balado, Pete, Saus Tiram)...">
                 <?php if (!empty($keyword)): ?>
                     <a href="/" class="btn btn-link text-muted text-decoration-none px-2" title="Reset pencarian">
                         <i class="bi bi-x-lg"></i>
@@ -232,41 +276,34 @@
         <?php if (!empty($resep)): ?>
             <div class="row g-4">
                 <?php foreach ($resep as $item): ?>
+                    <?php $tema = getTemaResep($item['judul']); ?>
                     <div class="col-12 col-md-6 col-lg-4">
                         <article class="recipe-card position-relative">
-                            <?php $imgPath = '/images/resep/' . $item['id_resep'] . '.jpg'; ?>
-                            <?php if (file_exists(FCPATH . 'images/resep/' . $item['id_resep'] . '.jpg')): ?>
-                                <div class="position-relative" style="height: 185px; overflow: hidden; background: #ecfdf5;">
-                                    <img src="<?= $imgPath ?>" alt="<?= esc($item['judul']) ?>" class="w-100 h-100 object-fit-cover" loading="lazy">
+                            <div class="card-banner" style="background: <?= $tema['bg'] ?>;">
+                                <div class="card-banner-pattern"></div>
+                                <i class="bi <?= $tema['icon'] ?> card-banner-watermark"></i>
+
+                                <div class="d-flex justify-content-between align-items-center w-100" style="z-index: 2;">
+                                    <span class="badge-kategori">
+                                        <i class="bi <?= $tema['icon'] ?> me-1"></i><?= esc($tema['label']) ?>
+                                    </span>
+
                                     <button type="button"
-                                        class="badge-likes btn-suka border-0 position-absolute top-0 end-0 m-3 shadow-sm"
+                                        class="badge-likes btn-suka border-0 shadow-sm"
                                         data-id="<?= esc($item['id_resep']) ?>"
                                         style="z-index: 3; cursor: pointer;">
                                         <i class="bi bi-heart text-danger me-1"></i>
                                         <span class="jumlah-suka"><?= esc($item['jumlah_suka'] ?? 0) ?></span> Suka
                                     </button>
                                 </div>
-                            <?php else: ?>
-                                <div class="card-banner">
-                                    <div class="card-banner-pattern"></div>
-                                    <div class="recipe-icon-box">
-                                        <i class="bi bi-egg-fried"></i>
-                                    </div>
-                                    <button type="button"
-                                        class="badge-likes btn-suka border-0 position-relative"
-                                        data-id="<?= esc($item['id_resep']) ?>"
-                                        style="z-index: 3; cursor: pointer;">
-                                        <i class="bi bi-heart text-danger me-1"></i>
-                                        <span class="jumlah-suka"><?= esc($item['jumlah_suka'] ?? 0) ?></span> Suka
-                                    </button>
+
+                                <div class="text-white small fw-semibold opacity-75" style="z-index: 1;">
+                                    Resep #<?= esc($item['id_resep']) ?>
                                 </div>
-                            <?php endif; ?>
+                            </div>
 
                             <div class="p-4 d-flex flex-column flex-grow-1">
-                                <div class="text-muted small mb-1">
-                                    <i class="bi bi-bookmark-check text-success me-1"></i> Resep #<?= esc($item['id_resep']) ?>
-                                </div>
-                                <h3 class="h5 fw-bold mb-3" style="line-height: 1.4;">
+                                <h3 class="h5 fw-bold mb-3" style="line-height: 1.45;">
                                     <a href="/resep/<?= esc($item['id_resep']) ?>" class="text-decoration-none text-dark stretched-link">
                                         <?= esc($item['judul']) ?>
                                     </a>
@@ -390,9 +427,7 @@
                 btn.innerHTML = '<i class="bi bi-magic me-1"></i> Cari Rekomendasi Resep';
             }
         });
-    </script>
 
-    <script>
         const likedIds = JSON.parse(localStorage.getItem('racikrasa_liked') || '[]');
 
         document.querySelectorAll('.btn-suka').forEach(btn => {
