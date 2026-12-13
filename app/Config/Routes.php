@@ -7,6 +7,8 @@ use CodeIgniter\Router\RouteCollection;
 // Halaman Web Utama & Detail
 $routes->get('/', 'WebResepController::index');
 $routes->get('resep/(:num)', 'WebResepController::detail/$1');
+$routes->get('resep/(:num)', 'WebResepController::detail/$1');
+$routes->post('resep/(:num)/suka', 'WebResepController::suka/$1');
 
 // Rute pengecekan status API (tanpa filter apikey)
 $routes->get('api/status', static function () {

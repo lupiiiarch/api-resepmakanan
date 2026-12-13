@@ -238,10 +238,13 @@
                             <?php if (file_exists(FCPATH . 'images/resep/' . $item['id_resep'] . '.jpg')): ?>
                                 <div class="position-relative" style="height: 185px; overflow: hidden; background: #ecfdf5;">
                                     <img src="<?= $imgPath ?>" alt="<?= esc($item['judul']) ?>" class="w-100 h-100 object-fit-cover" loading="lazy">
-                                    <span class="badge-likes position-absolute top-0 end-0 m-3 shadow-sm">
-                                        <i class="bi bi-heart-fill text-danger me-1"></i>
-                                        <?= esc($item['jumlah_suka'] ?? 0) ?> Suka
-                                    </span>
+                                    <button type="button"
+                                        class="badge-likes btn-suka border-0 position-absolute top-0 end-0 m-3 shadow-sm"
+                                        data-id="<?= esc($item['id_resep']) ?>"
+                                        style="z-index: 3; cursor: pointer;">
+                                        <i class="bi bi-heart text-danger me-1"></i>
+                                        <span class="jumlah-suka"><?= esc($item['jumlah_suka'] ?? 0) ?></span> Suka
+                                    </button>
                                 </div>
                             <?php else: ?>
                                 <div class="card-banner">
@@ -249,10 +252,13 @@
                                     <div class="recipe-icon-box">
                                         <i class="bi bi-egg-fried"></i>
                                     </div>
-                                    <span class="badge-likes">
-                                        <i class="bi bi-heart-fill text-danger me-1"></i>
-                                        <?= esc($item['jumlah_suka'] ?? 0) ?> Suka
-                                    </span>
+                                    <button type="button"
+                                        class="badge-likes btn-suka border-0 position-relative"
+                                        data-id="<?= esc($item['id_resep']) ?>"
+                                        style="z-index: 3; cursor: pointer;">
+                                        <i class="bi bi-heart text-danger me-1"></i>
+                                        <span class="jumlah-suka"><?= esc($item['jumlah_suka'] ?? 0) ?></span> Suka
+                                    </button>
                                 </div>
                             <?php endif; ?>
 
@@ -383,6 +389,48 @@
                 btn.disabled = false;
                 btn.innerHTML = '<i class="bi bi-magic me-1"></i> Cari Rekomendasi Resep';
             }
+        });
+    </script>
+
+    <script>
+        const likedIds = JSON.parse(localStorage.getItem('racikrasa_liked') || '[]');
+
+        document.querySelectorAll('.btn-suka').forEach(btn => {
+            const id = String(btn.dataset.id);
+            const icon = btn.querySelector('i');
+
+            if (likedIds.includes(id)) {
+                icon.classList.replace('bi-heart', 'bi-heart-fill');
+            }
+
+            btn.addEventListener('click', async function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+
+                if (likedIds.includes(id)) return;
+
+                btn.disabled = true;
+                try {
+                    const res = await fetch(`/resep/${id}/suka`, {
+                        method: 'POST',
+                        headers: {
+                            'X-Requested-With': 'XMLHttpRequest'
+                        }
+                    });
+                    const json = await res.json();
+
+                    if (json.status === 'success') {
+                        btn.querySelector('.jumlah-suka').textContent = json.jumlah_suka;
+                        icon.classList.replace('bi-heart', 'bi-heart-fill');
+                        likedIds.push(id);
+                        localStorage.setItem('racikrasa_liked', JSON.stringify(likedIds));
+                    }
+                } catch (err) {
+                    console.error('Gagal menyukai resep:', err);
+                } finally {
+                    btn.disabled = false;
+                }
+            });
         });
     </script>
 </body>

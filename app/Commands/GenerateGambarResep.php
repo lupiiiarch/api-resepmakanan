@@ -9,7 +9,9 @@ class GenerateGambarResep extends BaseCommand
 {
     protected $group       = 'RacikRasa';
     protected $name        = 'resep:gambar';
-    protected $description = 'Isi otomatis foto makanan asli HD untuk seluruh resep ke public/images/resep/';
+    protected $description = 'Ambil 100 foto masakan unik dari Wikimedia Commons untuk tiap resep';
+
+    private array $usedUrls = [];
 
     public function run(array $params)
     {
@@ -30,97 +32,168 @@ class GenerateGambarResep extends BaseCommand
             mkdir($targetDir, 0755, true);
         }
 
-        // Koleksi foto makanan asli berkualitas tinggi (Unsplash CDN) per kategori masakan
-        $katalogFoto = [
-            'udang' => [
-                'https://images.unsplash.com/photo-1559742811-822873691df8?auto=format&fit=crop&w=800&q=85',
-                'https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=800&q=85',
-                'https://images.unsplash.com/photo-1625943553852-781c6dd46faa?auto=format&fit=crop&w=800&q=85',
-                'https://images.unsplash.com/photo-1551248429-40975aa4de74?auto=format&fit=crop&w=800&q=85',
-            ],
-            'ayam' => [
-                'https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?auto=format&fit=crop&w=800&q=85',
-                'https://images.unsplash.com/photo-1598515214211-89d3c73ae83b?auto=format&fit=crop&w=800&q=85',
-                'https://images.unsplash.com/photo-1626082927389-6cd097cdc6ec?auto=format&fit=crop&w=800&q=85',
-            ],
-            'ikan' => [
-                'https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=800&q=85',
-                'https://images.unsplash.com/photo-1580476262798-bddd9f4b7369?auto=format&fit=crop&w=800&q=85',
-            ],
-            'telur' => [
-                'https://images.unsplash.com/photo-1525351484163-7529414342d8?auto=format&fit=crop&w=800&q=85',
-                'https://images.unsplash.com/photo-1482049016688-2d3e1b311543?auto=format&fit=crop&w=800&q=85',
-            ],
-            'soto_sup' => [
-                'https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&w=800&q=85',
-                'https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&w=800&q=85',
-            ],
-            'nasi_mie' => [
-                'https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=800&q=85',
-                'https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&w=800&q=85',
-            ],
-            'sayur_tahu' => [
-                'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=800&q=85',
-                'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=85',
-                'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=800&q=85',
-            ],
-            'default' => [
-                'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=800&q=85',
-                'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=800&q=85',
-                'https://images.unsplash.com/photo-1498837167922-ddd27525d352?auto=format&fit=crop&w=800&q=85',
-            ],
-        ];
-
-        // Unduh cache tiap foto kategori sekali saja agar proses 100 resep selesai dalam hitungan detik
-        $cacheBinary = [];
-        CLI::write('Menyiapkan foto makanan asli HD...', 'cyan');
+        $total = count($resepList);
+        CLI::write("Mencari {$total} foto masakan unik dari Wikimedia Commons...", 'cyan');
 
         foreach ($resepList as $resep) {
             $id       = (int) $resep['id_resep'];
-            $judul    = strtolower(trim($resep['judul']));
+            $judul    = trim($resep['judul']);
             $filePath = $targetDir . $id . '.jpg';
 
-            $kategori = $this->deteksiKategori($judul);
-            $daftarUrl = $katalogFoto[$kategori];
-            $urlTerpilih = $daftarUrl[$id % count($daftarUrl)];
+            // Buat daftar query pencarian berurutan dari paling spesifik ke umum
+            $queries = $this->buildSearchQueries($judul);
+            $imageData = false;
+            $selectedUrl = '';
 
-            if (!isset($cacheBinary[$urlTerpilih])) {
-                $cacheBinary[$urlTerpilih] = $this->downloadImage($urlTerpilih);
+            foreach ($queries as $q) {
+                $urls = $this->searchWikimediaImages($q);
+                foreach ($urls as $url) {
+                    if (isset($this->usedUrls[$url])) {
+                        continue; // Lewati agar tidak ada gambar kembar
+                    }
+                    $data = $this->downloadBinary($url);
+                    if ($data !== false && strlen($data) > 8192) {
+                        $imageData = $data;
+                        $selectedUrl = $url;
+                        break 2;
+                    }
+                }
             }
 
-            $data = $cacheBinary[$urlTerpilih];
-            if ($data !== false && strlen($data) > 5120) {
-                file_put_contents($filePath, $data);
-                CLI::write("[{$id}/100] Tersimpan ({$kategori}): {$resep['judul']}", 'green');
+            if ($imageData !== false) {
+                $this->usedUrls[$selectedUrl] = true;
+                file_put_contents($filePath, $imageData);
+                CLI::write("[{$id}/{$total}] OK: {$judul}", 'green');
             } else {
-                CLI::error("[{$id}/100] Gagal mengunduh foto untuk: {$resep['judul']}");
+                CLI::error("[{$id}/{$total}] Tidak ditemukan foto unik untuk: {$judul}");
+            }
+
+            usleep(300000); // Jeda 0.3 detik agar ramah ke API Wikimedia
+        }
+
+        CLI::write('Selesai! Ke-100 foto unik tersimpan di public/images/resep/', 'green');
+    }
+
+    private function buildSearchQueries(string $judul): array
+    {
+        $lower = strtolower($judul);
+        $queries = [];
+
+        // Terjemahkan kata kunci masakan Indonesia ke kata kunci kuliner Inggris yang kaya hasil di Wikimedia
+        $map = [
+            'goreng tepung' => 'fried tempura shrimp dish',
+            'crispy'        => 'crispy fried shrimp platter',
+            'asam manis'    => 'sweet and sour shrimp dish',
+            'telor asin'    => 'salted egg yolk prawns dish',
+            'telur asin'    => 'salted egg yolk prawns dish',
+            'saus tiram'    => 'shrimp oyster sauce stir fry',
+            'saos tiram'    => 'shrimp oyster sauce stir fry',
+            'saus padang'   => 'chili crab shrimp spicy sauce',
+            'saos padang'   => 'chili crab shrimp spicy sauce',
+            'balado'        => 'sambal udang spicy shrimp',
+            'sambal'        => 'sambal shrimp indonesian food',
+            'sambel'        => 'sambal shrimp indonesian food',
+            'mentega'       => 'garlic butter shrimp skillet',
+            'lada hitam'    => 'black pepper shrimp stir fry',
+            'bakar'         => 'grilled shrimp skewers',
+            'siomay'        => 'shrimp shumai dim sum',
+            'bakso'         => 'shrimp ball soup bowl',
+            'baso'          => 'fish ball shrimp soup',
+            'pepes'         => 'steamed fish banana leaf pepes',
+            'martabak'      => 'savory stuffed pancake dish',
+            'perkedel'      => 'shrimp fritters fried',
+            'bubur'         => 'shrimp congee rice porridge',
+            'kwetiaw'       => 'char kway teow shrimp noodles',
+            'misoa'         => 'shrimp noodle soup bowl',
+            'tom yam'       => 'tom yum goong shrimp soup',
+            'nasi goreng'   => 'nasi goreng shrimp fried rice',
+            'sup'           => 'clear shrimp vegetable soup',
+            'sayur'         => 'shrimp coconut curry soup',
+            'brokoli'       => 'shrimp broccoli stir fry',
+            'kangkung'      => 'water spinach shrimp stir fry',
+            'buncis'        => 'green beans shrimp stir fry',
+            'kacang panjang' => 'long beans shrimp stir fry',
+            'tahu'          => 'tofu shrimp stir fry dish',
+            'tempe'         => 'tempeh stir fry indonesian dish',
+            'pete'          => 'sambal udang petai',
+            'petai'         => 'sambal udang petai',
+            'cumi'          => 'squid shrimp seafood stir fry',
+            'rica'          => 'spicy chili shrimp dish',
+            'tauco'         => 'fermented bean sauce shrimp stir fry',
+            'macaroni'      => 'shrimp pasta dish',
+            'sosis'         => 'shrimp sausage dish',
+            'kentang'       => 'potato shrimp spicy dish',
+            'jamur'         => 'mushroom shrimp stir fry',
+            'pare'          => 'bitter melon stir fry dish',
+            'lempah'        => 'yellow fish shrimp soup',
+            'tumis'         => 'stir fried shrimp vegetables',
+            'oseng'         => 'spicy stir fried shrimp',
+            'cah'           => 'chinese shrimp vegetable stir fry',
+        ];
+
+        foreach ($map as $indo => $eng) {
+            if (str_contains($lower, $indo)) {
+                $queries[] = $eng;
             }
         }
 
-        CLI::write('Selesai! Seluruh foto makanan asli HD sudah terpasang di public/images/resep/', 'green');
+        // Cadangan umum agar tetap selalu dapat foto hidangan udang yang berbeda
+        $queries[] = 'shrimp dish food';
+        $queries[] = 'prawn dish cuisine';
+        $queries[] = 'seafood dish plate';
+        $queries[] = 'asian shrimp meal';
+
+        return array_unique($queries);
     }
 
-    private function deteksiKategori(string $judul): string
+    private function searchWikimediaImages(string $query): array
     {
-        if (str_contains($judul, 'udang') || str_contains($judul, 'urang') || str_contains($judul, 'cumi')) return 'udang';
-        if (str_contains($judul, 'ayam') || str_contains($judul, 'bebek')) return 'ayam';
-        if (str_contains($judul, 'ikan') || str_contains($judul, 'lele') || str_contains($judul, 'tongkol') || str_contains($judul, 'patin')) return 'ikan';
-        if (str_contains($judul, 'telur') || str_contains($judul, 'telor')) return 'telur';
-        if (str_contains($judul, 'soto') || str_contains($judul, 'sup') || str_contains($judul, 'sayur asem') || str_contains($judul, 'kuah') || str_contains($judul, 'bakso')) return 'soto_sup';
-        if (str_contains($judul, 'nasi') || str_contains($judul, 'mie') || str_contains($judul, 'bihun') || str_contains($judul, 'kwetiau')) return 'nasi_mie';
-        if (str_contains($judul, 'tahu') || str_contains($judul, 'tempe') || str_contains($judul, 'tumis') || str_contains($judul, 'sayur') || str_contains($judul, 'brokoli') || str_contains($judul, 'kangkung')) return 'sayur_tahu';
-        return 'default';
+        $apiUrl = 'https://commons.wikimedia.org/w/api.php?' . http_build_query([
+            'action'       => 'query',
+            'generator'    => 'search',
+            'gsrsearch'    => "filetype:bitmap {$query}",
+            'gsrnamespace' => 6, // File namespace
+            'gsrlimit'     => 25,
+            'prop'         => 'imageinfo',
+            'iiprop'       => 'url|mime',
+            'iiurlwidth'   => 800,
+            'format'       => 'json',
+        ]);
+
+        $jsonRaw = $this->downloadBinary($apiUrl);
+        if ($jsonRaw === false) {
+            return [];
+        }
+
+        $json = json_decode($jsonRaw, true);
+        $pages = $json['query']['pages'] ?? [];
+        $urls = [];
+
+        foreach ($pages as $page) {
+            $info = $page['imageinfo'][0] ?? null;
+            if (!$info) continue;
+
+            $mime = $info['mime'] ?? '';
+            $thumbUrl = $info['thumburl'] ?? ($info['url'] ?? '');
+
+            // Hanya ambil foto JPEG/PNG asli (hindari ikon SVG/PDF)
+            if (in_array($mime, ['image/jpeg', 'image/png'], true) && !empty($thumbUrl)) {
+                $urls[] = $thumbUrl;
+            }
+        }
+
+        return $urls;
     }
 
-    private function downloadImage(string $url)
+    private function downloadBinary(string $url)
     {
         $ch = curl_init($url);
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_FOLLOWLOCATION => true,
-            CURLOPT_TIMEOUT        => 30,
+            CURLOPT_TIMEOUT        => 25,
             CURLOPT_SSL_VERIFYPEER => false,
-            CURLOPT_USERAGENT      => 'RacikRasa/1.0',
+            CURLOPT_USERAGENT      => 'RacikRasaBot/1.0 (https://racikrasa.local; contact@racikrasa.local)',
         ]);
         $data     = curl_exec($ch);
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
