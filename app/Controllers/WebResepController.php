@@ -35,18 +35,27 @@ class WebResepController extends BaseController
 
         $db = \Config\Database::connect();
 
+        // Gunakan DISTINCT agar bahan yang terinput ganda di database tidak tampil dua kali
         $resep['bahan'] = $db->table('resep_bahan')
+            ->distinct()
             ->select('bahan.nama_bahan, resep_bahan.jumlah, resep_bahan.satuan, resep_bahan.keterangan')
             ->join('bahan', 'bahan.id_bahan = resep_bahan.id_bahan')
             ->where('resep_bahan.id_resep', $id)
             ->get()->getResultArray();
 
+        // Urutkan berdasarkan urutan tahap memasak (Persiapan -> Pengolahan -> Penyajian), lalu nomor_langkah
         $resep['langkah'] = $db->table('langkah')
             ->where('id_resep', $id)
+            ->orderBy("CASE 
+                WHEN LOWER(tahap) = 'persiapan' THEN 1
+                WHEN LOWER(tahap) = 'pengolahan' THEN 2
+                WHEN LOWER(tahap) = 'penyajian' THEN 3
+                ELSE 4 
+            END", 'ASC', false)
             ->orderBy('nomor_langkah', 'ASC')
+            ->orderBy('id_langkah', 'ASC')
             ->get()->getResultArray();
 
-        // Perhatikan huruf R besar pada 'Resep/detail'
         return view('Resep/detail', ['resep' => $resep]);
     }
 }

@@ -196,42 +196,45 @@
                     </h2>
 
                     <?php if (!empty($resep['langkah'])): ?>
-                        <div class="d-flex flex-column gap-3">
-                            <?php foreach ($resep['langkah'] as $l): ?>
-                                <div class="p-3 rounded-4 border bg-light bg-opacity-50 d-flex gap-3">
-                                    <div class="step-number">
-                                        <?= esc($l['nomor_langkah']) ?>
-                                    </div>
-                                    <div class="flex-grow-1">
-                                        <?php if (!empty($l['tahap'])): ?>
-                                            <span class="badge bg-success-subtle text-success mb-1">
-                                                <?= esc($l['tahap']) ?>
-                                            </span>
-                                        <?php endif; ?>
-                                        <p class="mb-0" style="line-height: 1.65;">
-                                            <?= esc($l['deskripsi']) ?>
-                                        </p>
-                                    </div>
+                        <?php
+                        // Kelompokkan langkah berdasarkan tahap (Persiapan, Pengolahan, Penyajian)
+                        $langkahPerTahap = [];
+                        foreach ($resep['langkah'] as $l) {
+                            $namaTahap = !empty($l['tahap']) ? $l['tahap'] : 'Langkah Memasak';
+                            $langkahPerTahap[$namaTahap][] = $l;
+                        }
+                        ?>
+
+                        <?php foreach ($langkahPerTahap as $tahap => $daftarLangkah): ?>
+                            <div class="mb-4 last-mb-0">
+                                <div class="d-flex align-items-center gap-2 mb-3">
+                                    <span class="badge rounded-pill px-3 py-2" style="background-color: #d1fae5; color: #065f46; font-size: 0.85rem;">
+                                        <i class="bi bi-layers-fill me-1"></i> Tahap <?= esc($tahap) ?>
+                                    </span>
+                                    <hr class="flex-grow-1 my-0 opacity-25">
                                 </div>
-                            <?php endforeach; ?>
-                        </div>
+
+                                <div class="d-flex flex-column gap-3">
+                                    <?php foreach ($daftarLangkah as $l): ?>
+                                        <div class="p-3 rounded-4 border bg-light bg-opacity-50 d-flex gap-3">
+                                            <div class="step-number">
+                                                <?= esc($l['nomor_langkah']) ?>
+                                            </div>
+                                            <div class="flex-grow-1">
+                                                <p class="mb-0" style="line-height: 1.65;">
+                                                    <?= esc($l['deskripsi']) ?>
+                                                </p>
+                                            </div>
+                                        </div>
+                                    <?php endforeach; ?>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
                     <?php else: ?>
                         <p class="text-muted mb-0">Langkah memasak belum tersedia.</p>
                     <?php endif; ?>
                 </div>
             </div>
-        </div>
-    </div>
-
-    <script>
-        function toggleBahan(el) {
-            const cb = el.querySelector('input[type="checkbox"]');
-            if (event.target !== cb) {
-                cb.checked = !cb.checked;
-            }
-            el.classList.toggle('checked', cb.checked);
-        }
-    </script>
 </body>
 
 </html>
