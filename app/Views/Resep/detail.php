@@ -14,9 +14,51 @@ foreach ($listLangkah as $step) {
     $langkahPerTahap[$tahap][] = $step;
 }
 
-$prefixIdDetail = str_pad((string) $resep['id_resep'], 2, '0', STR_PAD_LEFT);
-$matchedDetail = glob(FCPATH . "images/resep/{$prefixIdDetail}-*.{jpg,jpeg,png,webp,JPG,JPEG,PNG,WEBP}", GLOB_BRACE);
-$fotoDetailUrl = !empty($matchedDetail) ? base_url('images/resep/' . basename($matchedDetail[0])) : null;
+function getFotoDetailByJudul(string $judul): ?string
+{
+    $l = strtolower($judul);
+
+    if (preg_match('/(nasi|bubur)/', $l)) {
+        $file = '08-Nasi-Goreng-Udang.png';
+    } elseif (preg_match('/(\bmie\b|\bmi\b|kwetiaw|kwetiau|misoa|bihun|soun|macaroni|spaghetti)/', $l)) {
+        $file = '09-Mi-Goreng-Udang.png';
+    } elseif (preg_match('/(siomay|dimsum|kukus|martabak|rolade|pepes|otak-otak)/', $l)) {
+        $file = '05-Siomay-Udang.png';
+    } elseif (preg_match('/(bakso|baso|sup|sop|kuah|perkedel|ball|bola)/', $l)) {
+        $file = '02-Bakso-Udang.png';
+    } elseif (preg_match('/(kari|gulai|santan|opor|lodeh|tom yam|tomyam|lempah)/', $l)) {
+        $file = '06-Kari-Udang.png';
+    } elseif (preg_match('/(balado|sambal|sambel|pedas|rica|mercon|geprek|penyet|cabe|cabai|lombok)/', $l)) {
+        $file = '01-Udang-Balado-Petai.png';
+    } elseif (preg_match('/(tumis|oseng|cah|sayur|kangkung|buncis|brokoli|pokcoy|sawi|kacang|pare|jamur|kol|labu|tahu|tempe|pete|petai|kentang|tauge|toge)/', $l)) {
+        $file = '03-Tumis-Udang-Sayur.png';
+    } elseif (preg_match('/(tepung|crispy|krispi|kremes|goreng|oatmeal|tempura|rempeyek)/', $l)) {
+        $file = '04-Udang-Goreng-Tepung.png';
+    } elseif (preg_match('/(bakar|panggang|saus|saos|tiram|asam manis|mentega|kecap|madu|lada hitam|teriyaki)/', $l)) {
+        $file = '07-Udang-Bakar.png';
+    } else {
+        $pool = [
+            '01-Udang-Balado-Petai.png',
+            '02-Bakso-Udang.png',
+            '03-Tumis-Udang-Sayur.png',
+            '04-Udang-Goreng-Tepung.png',
+            '05-Siomay-Udang.png',
+            '06-Kari-Udang.png',
+            '07-Udang-Bakar.png',
+            '08-Nasi-Goreng-Udang.png',
+            '09-Mi-Goreng-Udang.png',
+        ];
+        $file = $pool[abs(crc32($l)) % count($pool)];
+    }
+
+    if (is_file(FCPATH . 'images/resep/' . $file)) {
+        return base_url('images/resep/' . $file);
+    }
+
+    return null;
+}
+
+$fotoDetailUrl = getFotoDetailByJudul($resep['judul']);
 ?>
 <!DOCTYPE html>
 <html lang="id">

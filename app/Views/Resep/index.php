@@ -42,6 +42,52 @@ function getTemaResep(string $judul): array
         'icon'  => 'bi-stars',
     ];
 }
+
+function getFotoResepByJudul(string $judul): ?string
+{
+    $l = strtolower($judul);
+
+    // Urutan pengecekan spesifik dulu agar "Nasi Goreng" & "Mi Goreng" tidak tertukar dengan "Goreng" biasa
+    if (preg_match('/(nasi|bubur)/', $l)) {
+        $file = '08-Nasi-Goreng-Udang.png';
+    } elseif (preg_match('/(\bmie\b|\bmi\b|kwetiaw|kwetiau|misoa|bihun|soun|macaroni|spaghetti)/', $l)) {
+        $file = '09-Mi-Goreng-Udang.png';
+    } elseif (preg_match('/(siomay|dimsum|kukus|martabak|rolade|pepes|otak-otak)/', $l)) {
+        $file = '05-Siomay-Udang.png';
+    } elseif (preg_match('/(bakso|baso|sup|sop|kuah|perkedel|ball|bola)/', $l)) {
+        $file = '02-Bakso-Udang.png';
+    } elseif (preg_match('/(kari|gulai|santan|opor|lodeh|tom yam|tomyam|lempah)/', $l)) {
+        $file = '06-Kari-Udang.png';
+    } elseif (preg_match('/(balado|sambal|sambel|pedas|rica|mercon|geprek|penyet|cabe|cabai|lombok)/', $l)) {
+        $file = '01-Udang-Balado-Petai.png';
+    } elseif (preg_match('/(tumis|oseng|cah|sayur|kangkung|buncis|brokoli|pokcoy|sawi|kacang|pare|jamur|kol|labu|tahu|tempe|pete|petai|kentang|tauge|toge)/', $l)) {
+        $file = '03-Tumis-Udang-Sayur.png';
+    } elseif (preg_match('/(tepung|crispy|krispi|kremes|goreng|oatmeal|tempura|rempeyek)/', $l)) {
+        $file = '04-Udang-Goreng-Tepung.png';
+    } elseif (preg_match('/(bakar|panggang|saus|saos|tiram|asam manis|mentega|kecap|madu|lada hitam|teriyaki)/', $l)) {
+        $file = '07-Udang-Bakar.png';
+    } else {
+        // Fallback merata ke salah satu dari 9 gambar jika judul tidak mengandung kata kunci di atas
+        $pool = [
+            '01-Udang-Balado-Petai.png',
+            '02-Bakso-Udang.png',
+            '03-Tumis-Udang-Sayur.png',
+            '04-Udang-Goreng-Tepung.png',
+            '05-Siomay-Udang.png',
+            '06-Kari-Udang.png',
+            '07-Udang-Bakar.png',
+            '08-Nasi-Goreng-Udang.png',
+            '09-Mi-Goreng-Udang.png',
+        ];
+        $file = $pool[abs(crc32($l)) % count($pool)];
+    }
+
+    if (is_file(FCPATH . 'images/resep/' . $file)) {
+        return base_url('images/resep/' . $file);
+    }
+
+    return null;
+}
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -148,7 +194,7 @@ function getTemaResep(string $judul): array
         }
 
         .card-banner {
-            height: 175px;
+            height: 185px;
             position: relative;
             display: flex;
             flex-direction: column;
@@ -190,7 +236,7 @@ function getTemaResep(string $judul): array
         }
 
         .badge-kategori {
-            background: rgba(0, 0, 0, 0.35);
+            background: rgba(0, 0, 0, 0.38);
             backdrop-filter: blur(4px);
             color: #ffffff;
             font-weight: 600;
@@ -295,16 +341,14 @@ function getTemaResep(string $judul): array
                 <?php foreach ($resep as $item): ?>
                     <?php
                     $tema = getTemaResep($item['judul']);
-                    $prefixId = str_pad((string) $item['id_resep'], 2, '0', STR_PAD_LEFT);
-                    $matchedFiles = glob(FCPATH . "images/resep/{$prefixId}-*.{jpg,jpeg,png,webp,JPG,JPEG,PNG,WEBP}", GLOB_BRACE);
-                    $fotoUrl = !empty($matchedFiles) ? base_url('images/resep/' . basename($matchedFiles[0])) : null;
+                    $fotoUrl = getFotoResepByJudul($item['judul']);
                     ?>
                     <div class="col-12 col-md-6 col-lg-4" data-resep-id="<?= esc($item['id_resep']) ?>">
                         <article class="recipe-card position-relative">
                             <?php if ($fotoUrl): ?>
-                                <div class="position-relative" style="height: 185px; overflow: hidden; background-color: #f5f5f4;">
+                                <div class="position-relative" style="height: 195px; overflow: hidden; background-color: #f5f5f4;">
                                     <img src="<?= esc($fotoUrl) ?>" alt="<?= esc($item['judul']) ?>" class="w-100 h-100 object-fit-cover">
-                                    <div class="position-absolute top-0 start-0 end-0 p-3 d-flex justify-content-between align-items-center" style="background: linear-gradient(to bottom, rgba(0,0,0,0.48), transparent);">
+                                    <div class="position-absolute top-0 start-0 end-0 p-3 d-flex justify-content-between align-items-center" style="background: linear-gradient(to bottom, rgba(0,0,0,0.45), transparent);">
                                         <span class="badge-kategori">
                                             <i class="bi <?= $tema['icon'] ?> me-1"></i><?= esc($tema['label']) ?>
                                         </span>
