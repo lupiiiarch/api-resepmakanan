@@ -91,7 +91,6 @@
             display: flex;
             flex-direction: column;
             position: relative;
-            /* Penting agar stretched-link tidak bocor keluar kartu */
         }
 
         .recipe-card:hover {
@@ -100,8 +99,16 @@
             border-color: #a7f3d0;
         }
 
+        .recipe-card img {
+            transition: transform 0.4s ease;
+        }
+
+        .recipe-card:hover img {
+            transform: scale(1.04);
+        }
+
         .card-banner {
-            height: 110px;
+            height: 185px;
             background: linear-gradient(135deg, #059669 0%, #10b981 60%, #34d399 100%);
             position: relative;
             display: flex;
@@ -119,7 +126,7 @@
         }
 
         .badge-likes {
-            background: rgba(255, 255, 255, 0.92);
+            background: rgba(255, 255, 255, 0.94);
             color: #1c1917;
             font-weight: 600;
             font-size: 0.8rem;
@@ -227,16 +234,27 @@
                 <?php foreach ($resep as $item): ?>
                     <div class="col-12 col-md-6 col-lg-4">
                         <article class="recipe-card position-relative">
-                            <div class="card-banner">
-                                <div class="card-banner-pattern"></div>
-                                <div class="recipe-icon-box">
-                                    <i class="bi bi-egg-fried"></i>
+                            <?php $imgPath = '/images/resep/' . $item['id_resep'] . '.jpg'; ?>
+                            <?php if (file_exists(FCPATH . 'images/resep/' . $item['id_resep'] . '.jpg')): ?>
+                                <div class="position-relative" style="height: 185px; overflow: hidden; background: #ecfdf5;">
+                                    <img src="<?= $imgPath ?>" alt="<?= esc($item['judul']) ?>" class="w-100 h-100 object-fit-cover" loading="lazy">
+                                    <span class="badge-likes position-absolute top-0 end-0 m-3 shadow-sm">
+                                        <i class="bi bi-heart-fill text-danger me-1"></i>
+                                        <?= esc($item['jumlah_suka'] ?? 0) ?> Suka
+                                    </span>
                                 </div>
-                                <span class="badge-likes">
-                                    <i class="bi bi-heart-fill text-danger me-1"></i>
-                                    <?= esc($item['jumlah_suka'] ?? 0) ?> Suka
-                                </span>
-                            </div>
+                            <?php else: ?>
+                                <div class="card-banner">
+                                    <div class="card-banner-pattern"></div>
+                                    <div class="recipe-icon-box">
+                                        <i class="bi bi-egg-fried"></i>
+                                    </div>
+                                    <span class="badge-likes">
+                                        <i class="bi bi-heart-fill text-danger me-1"></i>
+                                        <?= esc($item['jumlah_suka'] ?? 0) ?> Suka
+                                    </span>
+                                </div>
+                            <?php endif; ?>
 
                             <div class="p-4 d-flex flex-column flex-grow-1">
                                 <div class="text-muted small mb-1">
