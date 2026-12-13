@@ -1,6 +1,7 @@
 <?php
 
 /** @var array $resep */
+/** @var string|null $keyword */
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -8,7 +9,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= esc($resep['judul']) ?> — RacikRasa</title>
+    <title>RacikRasa — Inspirasi Resep Harian & Belanja Cerdas</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -21,6 +22,7 @@
             --rr-primary-soft: #ecfdf5;
             --rr-bg: #fafaf9;
             --rr-text: #1c1917;
+            --rr-muted: #57534e;
         }
 
         body {
@@ -39,277 +41,343 @@
             border-bottom: 1px solid #e7e5e4;
         }
 
-        .recipe-header-card {
-            background: linear-gradient(135deg, #064e3b 0%, #059669 100%);
-            color: #ffffff;
-            border-radius: 1.5rem;
-            padding: 2.5rem;
-            position: relative;
-            overflow: hidden;
+        .hero-section {
+            background: radial-gradient(circle at top right, #d1fae5 0%, #ecfdf5 45%, #fafaf9 100%);
+            border-bottom: 1px solid #e7e5e4;
+            padding: 4rem 0 3.5rem;
         }
 
-        .ingredient-card,
-        .step-card {
+        .search-pill {
+            background: #ffffff;
+            border: 2px solid #e7e5e4;
+            border-radius: 999px;
+            padding: 0.45rem 0.5rem 0.45rem 1.25rem;
+            box-shadow: 0 10px 25px -5px rgba(5, 150, 105, 0.1);
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .search-pill:focus-within {
+            border-color: var(--rr-primary);
+            box-shadow: 0 10px 30px -5px rgba(5, 150, 105, 0.2);
+        }
+
+        .search-pill input {
+            border: none;
+            outline: none;
+            box-shadow: none !important;
+            background: transparent;
+        }
+
+        .btn-rr-primary {
+            background-color: var(--rr-primary);
+            border-color: var(--rr-primary);
+            color: #fff;
+            font-weight: 600;
+            border-radius: 999px;
+            padding: 0.55rem 1.4rem;
+            transition: all 0.2s ease;
+        }
+
+        .btn-rr-primary:hover {
+            background-color: var(--rr-primary-dark);
+            border-color: var(--rr-primary-dark);
+            color: #fff;
+            transform: translateY(-1px);
+        }
+
+        .btn-rr-outline {
+            border: 1.5px solid var(--rr-primary);
+            color: var(--rr-primary);
+            background: #fff;
+            font-weight: 600;
+            border-radius: 999px;
+            padding: 0.5rem 1.2rem;
+            transition: all 0.2s ease;
+        }
+
+        .btn-rr-outline:hover {
+            background: var(--rr-primary-soft);
+            color: var(--rr-primary-dark);
+        }
+
+        .recipe-card {
             background: #ffffff;
             border: 1px solid #e7e5e4;
             border-radius: 1.25rem;
+            overflow: hidden;
+            transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
         }
 
-        .ingredient-item {
-            transition: background-color 0.15s ease;
+        .recipe-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 18px 35px -10px rgba(28, 25, 23, 0.09);
+            border-color: #a7f3d0;
         }
 
-        .ingredient-item.checked .ingredient-name {
-            text-decoration: line-through;
-            color: #a8a29e;
+        .card-banner {
+            height: 110px;
+            background: linear-gradient(135deg, #059669 0%, #10b981 60%, #34d399 100%);
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1.25rem;
         }
 
-        .sembako-select {
-            font-size: 0.82rem;
-            border-radius: 0.65rem;
-            border-color: #d1fae5;
-            background-color: #f0fdf4;
-            color: #065f46;
-            font-weight: 500;
+        .card-banner-pattern {
+            position: absolute;
+            inset: 0;
+            opacity: 0.14;
+            background-image: radial-gradient(#ffffff 1.5px, transparent 1.5px);
+            background-size: 14px 14px;
         }
 
-        .sembako-select:focus {
-            border-color: var(--rr-primary);
-            box-shadow: 0 0 0 0.2rem rgba(5, 150, 105, 0.15);
+        .badge-likes {
+            background: rgba(255, 255, 255, 0.92);
+            color: #1c1917;
+            font-weight: 600;
+            font-size: 0.8rem;
+            padding: 0.35rem 0.75rem;
+            border-radius: 999px;
+            z-index: 1;
         }
 
-        .total-budget-box {
-            background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
-            border: 1px solid #a7f3d0;
-            border-radius: 1rem;
-        }
-
-        .step-number {
-            width: 36px;
-            height: 36px;
-            min-width: 36px;
-            border-radius: 10px;
-            background-color: var(--rr-primary-soft);
-            color: var(--rr-primary);
-            font-weight: 700;
+        .recipe-icon-box {
+            width: 44px;
+            height: 44px;
+            background: rgba(255, 255, 255, 0.22);
+            backdrop-filter: blur(4px);
+            border-radius: 12px;
             display: flex;
             align-items: center;
             justify-content: center;
+            color: #fff;
+            font-size: 1.35rem;
+            z-index: 1;
         }
 
-        @media print {
-            .no-print {
-                display: none !important;
-            }
-
-            body {
-                background: #fff;
-            }
+        .footer-rr {
+            background: #ffffff;
+            border-top: 1px solid #e7e5e4;
+            color: var(--rr-muted);
         }
     </style>
 </head>
 
 <body>
 
-    <!-- Navbar RacikRasa -->
-    <nav class="navbar navbar-rr sticky-top py-3 no-print">
-        <div class="container d-flex justify-content-between align-items-center">
+    <nav class="navbar navbar-expand-lg navbar-rr sticky-top py-3">
+        <div class="container">
             <a class="navbar-brand d-flex align-items-center gap-2 text-decoration-none" href="/">
-                <svg width="34" height="34" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <svg width="38" height="38" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <rect width="40" height="40" rx="12" fill="#059669" />
                     <path d="M21 15C21 10.5 25.5 7.5 30 8C29.5 12.5 26.5 16 21 15Z" fill="#A7F3D0" />
                     <path d="M19.5 16C17.5 12 13.5 10 10 11C11 14.5 14.5 17 19.5 16Z" fill="#FDE68A" />
                     <path d="M8 20H32C32 26.6274 26.6274 32 20 32C13.3726 32 8 26.6274 8 20Z" fill="#FFFFFF" />
                     <rect x="14" y="33" width="12" height="2.2" rx="1.1" fill="#A7F3D0" />
                 </svg>
-                <span class="brand-font fs-4 fw-bold" style="color: #064e3b;">Racik<span style="color: #059669;">Rasa</span></span>
+                <div class="lh-1">
+                    <span class="brand-font fs-4 fw-bold" style="color: #064e3b;">Racik<span style="color: #059669;">Rasa</span></span>
+                    <small class="d-block text-muted" style="font-size: 0.7rem; letter-spacing: 0.3px;">Resep &amp; Belanja Cerdas</small>
+                </div>
             </a>
 
-            <div class="d-flex gap-2">
-                <button onclick="window.print()" class="btn btn-light border rounded-pill btn-sm px-3">
-                    <i class="bi bi-printer me-1"></i> Cetak
+            <div class="d-flex align-items-center gap-2">
+                <button type="button" class="btn btn-rr-outline btn-sm" data-bs-toggle="modal" data-bs-target="#modalKeranjang">
+                    <i class="bi bi-basket2-fill me-1"></i> Cek Bahan Sembako
                 </button>
-                <a href="/" class="btn btn-outline-success rounded-pill btn-sm px-3">
-                    <i class="bi bi-arrow-left me-1"></i> Semua Resep
-                </a>
             </div>
         </div>
     </nav>
 
-    <div class="container py-4 py-md-5">
-        <!-- Header Resep -->
-        <div class="recipe-header-card shadow-sm mb-4">
-            <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-                <span class="badge rounded-pill bg-white text-success px-3 py-2 fw-semibold">
-                    <i class="bi bi-journal-text me-1"></i> Resep #<?= esc($resep['id_resep']) ?>
-                </span>
-                <span class="badge rounded-pill px-3 py-2 fw-semibold" style="background: rgba(255,255,255,0.18);">
-                    <i class="bi bi-heart-fill text-warning me-1"></i> <?= esc($resep['jumlah_suka'] ?? 0) ?> Suka
-                </span>
-            </div>
+    <header class="hero-section">
+        <div class="container text-center">
+            <span class="badge rounded-pill px-3 py-2 mb-3 fw-semibold" style="background-color: #d1fae5; color: #065f46;">
+                <i class="bi bi-stars me-1"></i> Temukan Ide Masakan dari Bahan di Dapur
+            </span>
+            <h1 class="brand-font display-5 fw-bold mb-3" style="color: #064e3b;">
+                Masak Lebih Mudah, Nikmat Setiap Hari
+            </h1>
+            <p class="text-muted mx-auto mb-4" style="max-width: 580px;">
+                Jelajahi koleksi resep pilihan lengkap dengan takaran bahan dan panduan langkah demi langkah yang praktis.
+            </p>
 
-            <h1 class="brand-font display-6 fw-bold mb-3"><?= esc($resep['judul']) ?></h1>
-
-            <?php if (!empty($resep['url'])): ?>
-                <?php
-                $fullUrl = str_starts_with($resep['url'], 'http')
-                    ? $resep['url']
-                    : 'https://cookpad.com' . $resep['url'];
-                ?>
-                <div class="small" style="color: #d1fae5;">
-                    <i class="bi bi-link-45deg me-1"></i> Sumber Referensi:
-                    <a href="<?= esc($fullUrl) ?>" target="_blank" rel="noopener noreferrer" class="text-white text-decoration-underline">
-                        <?= esc($fullUrl) ?>
-                    </a>
+            <form action="/" method="GET" class="mx-auto" style="max-width: 600px;">
+                <div class="search-pill d-flex align-items-center">
+                    <i class="bi bi-search text-muted fs-5 me-2"></i>
+                    <input type="text" name="q" class="form-control" placeholder="Cari nama masakan (misal: Telur Dadar, Soto, Nasi Goreng)..." value="<?= esc($keyword ?? '') ?>">
+                    <?php if (!empty($keyword)): ?>
+                        <a href="/" class="btn btn-link text-muted text-decoration-none px-2" title="Hapus pencarian">
+                            <i class="bi bi-x-circle-fill"></i>
+                        </a>
+                    <?php endif; ?>
+                    <button type="submit" class="btn btn-rr-primary">Cari</button>
                 </div>
-            <?php endif; ?>
+            </form>
+        </div>
+    </header>
+
+    <main class="container py-5">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+            <div>
+                <h2 class="h4 fw-bold mb-1">
+                    <?php if (!empty($keyword)): ?>
+                        Hasil Pencarian: "<?= esc($keyword) ?>"
+                    <?php else: ?>
+                        Koleksi Resep Pilihan
+                    <?php endif; ?>
+                </h2>
+                <p class="text-muted small mb-0">Menampilkan <?= count($resep) ?> resep tersedia</p>
+            </div>
         </div>
 
-        <!-- Konten Utama: Bahan + Harga Sembako & Langkah Memasak -->
-        <div class="row g-4">
-            <!-- Kolom Kiri: Daftar Bahan & Estimasi Harga Toko Sembako -->
-            <div class="col-lg-5">
-                <div class="ingredient-card p-4 shadow-sm">
-                    <div class="d-flex justify-content-between align-items-center mb-2">
-                        <h2 class="h5 fw-bold mb-0" style="color: #064e3b;">
-                            <i class="bi bi-basket2-fill text-success me-2"></i>Bahan &amp; Estimasi Harga
-                        </h2>
-                    </div>
-                    <p class="text-muted small mb-3">
-                        Pilih produk dari <strong>Toko Sembako</strong> untuk menghitung total belanja resep ini.
-                    </p>
-
-                    <?php if (!empty($resep['bahan'])): ?>
-                        <ul class="list-group list-group-flush mb-3">
-                            <?php foreach ($resep['bahan'] as $b): ?>
-                                <?php $produkList = $b['produk_sembako'] ?? []; ?>
-                                <li class="list-group-item px-0 py-3 ingredient-item">
-                                    <div class="d-flex justify-content-between align-items-start gap-2">
-                                        <div class="d-flex align-items-start gap-2">
-                                            <input class="form-check-input mt-1" type="checkbox" onchange="toggleBahan(this)">
-                                            <div>
-                                                <div class="fw-semibold ingredient-name"><?= esc($b['nama_bahan']) ?></div>
-                                                <?php if (!empty($b['keterangan'])): ?>
-                                                    <div class="text-muted small"><?= esc($b['keterangan']) ?></div>
-                                                <?php endif; ?>
-                                            </div>
-                                        </div>
-                                        <span class="badge rounded-pill px-3 py-2 text-nowrap" style="background-color: var(--rr-primary-soft); color: var(--rr-primary-dark); font-weight: 600;">
-                                            <?= esc($b['jumlah']) ?> <?= esc($b['satuan']) ?>
-                                        </span>
-                                    </div>
-
-                                    <!-- Pilihan Produk dari API Toko Sembako -->
-                                    <div class="mt-2 ps-4">
-                                        <?php if (!empty($produkList)): ?>
-                                            <div class="d-flex align-items-center gap-1 mb-1">
-                                                <i class="bi bi-shop text-success small"></i>
-                                                <span class="small text-success fw-semibold">Tersedia di Toko Sembako:</span>
-                                            </div>
-                                            <select class="form-select form-select-sm sembako-select" onchange="hitungTotalBelanja()">
-                                                <?php foreach ($produkList as $idx => $p): ?>
-                                                    <option value="<?= esc($p['price']) ?>" <?= $idx === 0 ? 'selected' : '' ?>>
-                                                        <?= esc($p['name']) ?> — Rp <?= number_format((float) $p['price'], 0, ',', '.') ?>
-                                                    </option>
-                                                <?php endforeach; ?>
-                                                <option value="0">— Tidak perlu beli (sudah punya) —</option>
-                                            </select>
-                                        <?php else: ?>
-                                            <span class="badge bg-light text-muted border fw-normal">
-                                                <i class="bi bi-info-circle me-1"></i> Produk tidak tersedia di Toko Sembako
-                                            </span>
-                                        <?php endif; ?>
-                                    </div>
-                                </li>
-                            <?php endforeach; ?>
-                        </ul>
-
-                        <!-- Box Total Estimasi Biaya Belanja -->
-                        <div class="total-budget-box p-3 d-flex justify-content-between align-items-center">
-                            <div>
-                                <div class="small fw-semibold text-success text-uppercase" style="letter-spacing: 0.4px;">Estimasi Biaya Belanja</div>
-                                <div class="text-muted" style="font-size: 0.75rem;">Berdasarkan produk terpilih di atas</div>
+        <?php if (!empty($resep)): ?>
+            <div class="row g-4">
+                <?php foreach ($resep as $item): ?>
+                    <div class="col-12 col-md-6 col-lg-4">
+                        <article class="recipe-card">
+                            <div class="card-banner">
+                                <div class="card-banner-pattern"></div>
+                                <div class="recipe-icon-box">
+                                    <i class="bi bi-egg-fried"></i>
+                                </div>
+                                <span class="badge-likes">
+                                    <i class="bi bi-heart-fill text-danger me-1"></i>
+                                    <?= esc($item['jumlah_suka'] ?? 0) ?> Suka
+                                </span>
                             </div>
-                            <div id="totalBelanjaText" class="fs-5 fw-bold" style="color: #064e3b;">
-                                Rp 0
-                            </div>
-                        </div>
-                    <?php else: ?>
-                        <p class="text-muted mb-0">Data bahan belum tersedia.</p>
-                    <?php endif; ?>
-                </div>
-            </div>
 
-            <!-- Kolom Kanan: Langkah Memasak Dikelompokkan Per Tahap -->
-            <div class="col-lg-7">
-                <div class="step-card p-4 shadow-sm">
-                    <h2 class="h5 fw-bold mb-4" style="color: #064e3b;">
-                        <i class="bi bi-fire text-warning me-2"></i>Cara Membuat
-                    </h2>
+                            <div class="p-4 d-flex flex-column flex-grow-1">
+                                <div class="text-muted small mb-1">
+                                    <i class="bi bi-bookmark-check text-success me-1"></i> Resep #<?= esc($item['id_resep']) ?>
+                                </div>
+                                <h3 class="h5 fw-bold mb-3" style="line-height: 1.4;">
+                                    <a href="/resep/<?= esc($item['id_resep']) ?>" class="text-decoration-none text-dark stretched-link">
+                                        <?= esc($item['judul']) ?>
+                                    </a>
+                                </h3>
 
-                    <?php if (!empty($resep['langkah'])): ?>
-                        <?php
-                        $langkahPerTahap = [];
-                        foreach ($resep['langkah'] as $l) {
-                            $namaTahap = !empty($l['tahap']) ? $l['tahap'] : 'Langkah Memasak';
-                            $langkahPerTahap[$namaTahap][] = $l;
-                        }
-                        ?>
-
-                        <?php foreach ($langkahPerTahap as $tahap => $daftarLangkah): ?>
-                            <div class="mb-4">
-                                <div class="d-flex align-items-center gap-2 mb-3">
-                                    <span class="badge rounded-pill px-3 py-2" style="background-color: #d1fae5; color: #065f46; font-size: 0.85rem;">
-                                        <i class="bi bi-layers-fill me-1"></i> Tahap <?= esc($tahap) ?>
+                                <div class="mt-auto pt-3 border-top d-flex justify-content-between align-items-center">
+                                    <span class="small fw-semibold" style="color: var(--rr-primary);">
+                                        Lihat Bahan &amp; Cara Masak
                                     </span>
-                                    <hr class="flex-grow-1 my-0 opacity-25">
-                                </div>
-
-                                <div class="d-flex flex-column gap-3">
-                                    <?php foreach ($daftarLangkah as $l): ?>
-                                        <div class="p-3 rounded-4 border bg-light bg-opacity-50 d-flex gap-3">
-                                            <div class="step-number">
-                                                <?= esc($l['nomor_langkah']) ?>
-                                            </div>
-                                            <div class="flex-grow-1">
-                                                <p class="mb-0" style="line-height: 1.65;">
-                                                    <?= esc($l['deskripsi']) ?>
-                                                </p>
-                                            </div>
-                                        </div>
-                                    <?php endforeach; ?>
+                                    <span class="rounded-circle d-inline-flex align-items-center justify-content-center" style="width: 30px; height: 30px; background: var(--rr-primary-soft); color: var(--rr-primary);">
+                                        <i class="bi bi-arrow-right"></i>
+                                    </span>
                                 </div>
                             </div>
-                        <?php endforeach; ?>
-                    <?php else: ?>
-                        <p class="text-muted mb-0">Langkah memasak belum tersedia.</p>
-                    <?php endif; ?>
+                        </article>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        <?php else: ?>
+            <div class="text-center py-5 bg-white rounded-4 border">
+                <i class="bi bi-search display-4 text-muted mb-3 d-block"></i>
+                <h3 class="h5 fw-bold">Resep Tidak Ditemukan</h3>
+                <p class="text-muted mb-3">Tidak ada resep yang cocok dengan kata kunci "<?= esc($keyword) ?>".</p>
+                <a href="/" class="btn btn-rr-primary">Tampilkan Semua Resep</a>
+            </div>
+        <?php endif; ?>
+    </main>
+
+    <div class="modal fade" id="modalKeranjang" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content rounded-4 border-0 shadow">
+                <div class="modal-header border-bottom-0 pb-0">
+                    <h5 class="modal-title fw-bold">
+                        <i class="bi bi-basket2-fill text-success me-2"></i>Rekomendasi Masakan dari Keranjang Sembako
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted small">
+                        Masukkan daftar belanja sembako kamu (pisahkan dengan baris baru atau koma), sistem akan mencocokkan resep yang paling pas.
+                    </p>
+                    <textarea id="inputSembako" class="form-control rounded-3 mb-3" rows="3" placeholder="Contoh:&#10;1 bungkus garam 250gr&#10;tomat 1kg&#10;telur 12 pcx"></textarea>
+                    <button id="btnCariRekomendasi" type="button" class="btn btn-rr-primary w-100">
+                        <i class="bi bi-magic me-1"></i> Cari Rekomendasi Resep
+                    </button>
+
+                    <div id="hasilRekomendasi" class="mt-4 d-none">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="fw-bold small text-uppercase text-muted">Hasil Rekomendasi</span>
+                            <span id="badgeBahanTerdeteksi" class="badge bg-success-subtle text-success"></span>
+                        </div>
+                        <div id="listRekomendasi" class="list-group"></div>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 
+    <footer class="footer-rr py-4 mt-5">
+        <div class="container d-flex flex-column flex-md-row justify-content-between align-items-center gap-2 small">
+            <div>
+                <strong class="text-dark">RacikRasa</strong> &copy; <?= date('Y') ?> — Inspirasi Resep Harian &amp; Belanja Cerdas.
+            </div>
+            <div>
+                Terintegrasi dengan REST API Resep Makanan
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        function toggleBahan(cb) {
-            const item = cb.closest('.ingredient-item');
-            item.classList.toggle('checked', cb.checked);
-        }
+        document.getElementById('btnCariRekomendasi').addEventListener('click', async function() {
+            const rawText = document.getElementById('inputSembako').value.trim();
+            if (!rawText) return;
 
-        function hitungTotalBelanja() {
-            const selects = document.querySelectorAll('.sembako-select');
-            let total = 0;
+            const items = rawText.split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
+            const btn = this;
+            const hasilBox = document.getElementById('hasilRekomendasi');
+            const listBox = document.getElementById('listRekomendasi');
+            const badgeBahan = document.getElementById('badgeBahanTerdeteksi');
 
-            selects.forEach(sel => {
-                const harga = parseFloat(sel.value) || 0;
-                total += harga;
-            });
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Mencari resep...';
 
-            document.getElementById('totalBelanjaText').textContent =
-                'Rp ' + total.toLocaleString('id-ID');
-        }
+            try {
+                const res = await fetch('/api/resep/rekomendasi-keranjang', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-API-KEY': 'RAHASIA-TOKO-SEMBAKO-2026'
+                    },
+                    body: JSON.stringify({
+                        items
+                    })
+                });
+                const json = await res.json();
 
-        // Hitung otomatis saat halaman pertama kali dibuka
-        document.addEventListener('DOMContentLoaded', hitungTotalBelanja);
+                hasilBox.classList.remove('d-none');
+                badgeBahan.textContent = 'Bahan: ' + (json.bahan_terdeteksi || []).join(', ');
+                listBox.innerHTML = '';
+
+                if (json.data && json.data.length > 0) {
+                    json.data.forEach(r => {
+                        listBox.innerHTML += `
+                            <a href="/resep/${r.id_resep}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div class="fw-bold">${r.judul}</div>
+                                    <small class="text-muted">${r.jumlah_bahan_cocok} bahan cocok</small>
+                                </div>
+                                <span class="badge bg-success rounded-pill">Lihat &rarr;</span>
+                            </a>
+                        `;
+                    });
+                } else {
+                    listBox.innerHTML = '<div class="alert alert-light border text-muted small mb-0">Belum ada resep yang cocok dengan kombinasi bahan tersebut.</div>';
+                }
+            } catch (err) {
+                alert('Gagal menghubungi server rekomendasi.');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-magic me-1"></i> Cari Rekomendasi Resep';
+            }
+        });
     </script>
 </body>
 
